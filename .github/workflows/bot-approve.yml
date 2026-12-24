@@ -1,0 +1,18 @@
+name: Bot approve (pilot only)
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number
+        required: true
+permissions:
+  pull-requests: write
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: gh pr review "$PR" --approve --body "pilot: third-party approval by a non-owner bot" -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}

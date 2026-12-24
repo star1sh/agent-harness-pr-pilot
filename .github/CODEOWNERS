@@ -1,9 +1,9 @@
-# 협업판 CODEOWNERS (시험 저장소용). 계정이 하나뿐이라 모든 칸이 같은 계정이다.
+# 협업판 CODEOWNERS (시험 저장소용). 받는 쪽(viewer) 담당자는 두 번째 계정, 설정 관리자는 두 계정.
 # 리뷰 요청은 자동으로 간다. 승인 없이는 병합을 막는 효력은 브랜치 보호에서 "Require review from Code Owners"를 켰을 때만 생긴다.
 # 한 줄에 여러 명을 적으면 그중 한 명의 승인으로 충족된다. 같은 파일에 여러 줄이 맞으면 마지막 줄만 적용된다.
 
 # 하네스 설정 파일: 하네스 설정 관리자
-/.github/ @star1sh
+/.github/ @star1sh @sunsh1ned
 
 # 공유 규격 파일: 그 값을 받는 기능(viewer)의 owner
-/contracts/ @star1sh
+/contracts/ @sunsh1ned
