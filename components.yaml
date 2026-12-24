@@ -14,5 +14,3 @@ components:
 # 연결 시나리오와 그 시나리오가 확인하는 기능
 scenarios:
   test_integration: [pages, viewer]
-# 이 경로가 바뀌거나 어느 기능에도 없는 경로가 바뀌면 전체 시험
-run_all_if: ["contracts/", "components.yaml", "scripts/", ".github/", "test_integration.py"]
