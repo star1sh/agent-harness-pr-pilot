@@ -1,2 +1,2 @@
 def open_page(index):
-    return index
+    return index + 1
