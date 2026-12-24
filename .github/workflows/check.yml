@@ -27,3 +27,22 @@ jobs:
           # bootstrap only: fall back to the PR copy while the base branch has no checker yet
           git show "$BASE:scripts/check_submission.py" > /tmp/check.py 2>/dev/null || cp scripts/check_submission.py /tmp/check.py
           python3 /tmp/check.py range "$BASE" "$HEAD"
+  scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m pip install --quiet pyyaml==6.0.2
+      - name: pick and run tests for the changed features and their consumers
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # base branch version of the selector; bootstrap falls back to the PR copy
+          git show "$BASE:scripts/select_tests.py" > /tmp/select.py 2>/dev/null || cp scripts/select_tests.py /tmp/select.py
+          TESTS=$(python3 /tmp/select.py "$BASE" "$HEAD")
+          echo "selected: $TESTS"
+          python3 -m unittest -v $TESTS
