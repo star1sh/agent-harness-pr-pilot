@@ -1,2 +1,4 @@
 # agent-harness-pr-pilot
 Isolated PR checks with synthetic fixtures
+
+Branch protection pilot (synthetic only).
