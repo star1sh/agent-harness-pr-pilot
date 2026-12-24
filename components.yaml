@@ -1,12 +1,18 @@
 # 시험 저장소용 기능 연결표(협업판 형식). 실제 팀 저장소에서는 팀이 채움.
-# owner·admin은 GitHub 계정. consumers는 공유 규격(다른 기능이 받는 값)과 받는 쪽. 공유 규격 파일의 CODEOWNERS는 받는 쪽.
+# owner·admin은 GitHub 계정. consumers는 공유 규격·공개 함수와 그것을 받는 기능. 공유 규격 파일의 CODEOWNERS는 받는 쪽.
 admin: "@star1sh"
 components:
   pages:
     owner: "@sunsh1ned"
-    paths: []
-    consumers: {first_index: [viewer]}
+    paths: ["pages.py", "test_pages.py"]
+    tests: [test_pages]
+    consumers: {index: [viewer], page_count: [viewer]}
   viewer:
     owner: "@star1sh"
     paths: ["viewer.py", "test_viewer.py"]
-    tests: [viewer]
+    tests: [test_viewer]
+# 연결 시나리오와 그 시나리오가 확인하는 기능
+scenarios:
+  test_integration: [pages, viewer]
+# 이 경로가 바뀌거나 어느 기능에도 없는 경로가 바뀌면 전체 시험
+run_all_if: ["contracts/", "components.yaml", "scripts/", ".github/", "test_integration.py"]
