@@ -5,3 +5,5 @@ Branch protection pilot (synthetic only).
 
 Added after approval.
 Edited by the author account.
+
+Conversation resolution check (synthetic).
