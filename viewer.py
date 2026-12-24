@@ -4,5 +4,5 @@ def open_page(index):
 
 def page_label(index):
     if type(index) is not int or index < 0:
-        raise ValueError("index must be a non-negative int")
+        raise ValueError(f"index must be a non-negative int, got {index!r}")
     return f"{open_page(index)}쪽"

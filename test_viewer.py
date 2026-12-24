@@ -18,5 +18,7 @@ class PageLabel(unittest.TestCase):
 
     def test_invalid(self):
         for value in (-1, 1.5, "3", True):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                page_label(value)
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError) as caught:
+                    page_label(value)
+                self.assertIn(f"got {value!r}", str(caught.exception))
