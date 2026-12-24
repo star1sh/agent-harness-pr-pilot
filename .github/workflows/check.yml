@@ -33,16 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - run: python3 -m pip install --quiet pyyaml==6.0.2
-      - name: pick and run tests for the changed features and their consumers
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # base branch version of the selector; bootstrap falls back to the PR copy
-          git show "$BASE:scripts/select_tests.py" > /tmp/select.py 2>/dev/null || cp scripts/select_tests.py /tmp/select.py
-          TESTS=$(python3 /tmp/select.py "$BASE" "$HEAD")
-          echo "selected: $TESTS"
-          python3 -m unittest -v $TESTS
+      # PR마다 같은 시험 전부(AI-DLC 저장소 CONTRIBUTING.md:64-66, Anthropic 후속 글 Step 2)
+      - name: run every test on every PR
+        run: python3 -m unittest discover -v

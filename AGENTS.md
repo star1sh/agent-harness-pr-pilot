@@ -13,12 +13,16 @@
 2. git status --short로 작업 상태를 확인하고 다른 변경을 보존한다. 임의의 reset, clean, 강제 push를 하지 않는다.
 3. 시작 HEAD와 원격 main을 구별한다. 온라인이면 git fetch origin 후 두 커밋을 비교한다. 오프라인일 때는 최신성 미확인으로 표시하고 제출을 보류한다.
 4. 변경 전 같은 예시를 실행한다. 신규 기능은 명세의 정답을 기준으로 삼는다.
+5. 명세에 대해 확인 질문을 냈으면 답이 모두 차야 진행한다. 구현에 필요한 미결 사항은 그때 물어 답을 기록하고, 가정을 확정된 요구로 다루지 않는다. (근거: AI-DLC requirements-analysis.md:171 “Do NOT proceed with partial answers.”, stage-protocol.md:631-635)
 
 ## 구현할 때
 - 한 번에 되돌릴 수 있는 변경 한 건과 관련 시험만 묶는다. 무관한 포맷 변경이나 새 의존성을 섞지 않는다.
 - 문서 ID, 버전, 쪽 번호, 단위가 바뀌면 저장부와 검색·뷰어 양쪽을 확인한다. 변환 책임을 명시한다.
-- 정상 사례와 예외를 최소 한 건씩 확인한다. 기대값을 완화해 실패를 숨기지 않는다. 미실행은 이유와 함께 표시한다.
-- 합성 자료만 쓴다. 실제 고객 원문과 비밀값을 코드, 모델 입력, 로그, PR에 노출하지 않는다.
+- 정상, 예외, 경계값을 각각 확인한다. 미실행은 이유와 함께 표시한다. (근거: AI-DLC aidlc-quality-agent.md:33 “Cover happy path, error path, edge cases, and boundary conditions”)
+- 시험이 실패하면 시험이 아니라 코드를 고친다. 통과시키려고 시험이나 기준값을 낮추거나 끄지 않고, 차이를 드러낸다. (근거: Anthropic 플레이북 #sd-s4 “If a test fails, fix the code, not the test.”, AI-DLC code-generation.md:75-78 “NEVER relax, lower, or disable a defined target … surface the gap instead.”)
+- 특정 시험 입력에서만 맞는 코드를 쓰지 않고 모든 유효한 입력에서 맞게 구현한다. 시험이 틀렸다고 판단되면 우회하지 말고 알린다. (근거: Anthropic Prompting best practices “Do not hard-code values or create solutions that only work for specific test inputs.”, “if any of the tests are incorrect, please inform me rather than working around them.”)
+- 버그를 고칠 때는 먼저 재현 시험을 만들어 실패를 확인한 뒤 코드를 고친다. (근거: AI-DLC aidlc-quality-agent.md:66 “write a test that reproduces it before fixing”, 플레이북 #sd-s4 “For bug fixes, write the failing test first.”)
+- 합성 자료만 쓴다. 실제 고객 원문과 비밀값을 코드, 모델 입력, 로그, PR에 노출하지 않는다. (팀 규칙. 원문은 익명화·합성을 요구하며 이보다 느슨함: AI-DLC test-strategy-patterns.md:36 “Mask or synthesize PII for test environments”)
 
 ## 기능 연결
 - 기능 연결표에서 다른 담당자의 paths는 고치지 않는다. 필요하면 그 담당자에게 요청한다.
