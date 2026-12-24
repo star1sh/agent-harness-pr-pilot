@@ -12,7 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: gh pr review "$PR" --approve --body "pilot: third-party approval by a non-owner bot" -R "$GITHUB_REPOSITORY"
+      - name: approve
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr }}
+        run: |
+          gh pr review "$PR" --approve --body "pilot - third-party approval by a non-owner bot" -R "$GITHUB_REPOSITORY"
