@@ -6,8 +6,8 @@ FIRST_INDEX = json.loads((Path(__file__).parent / "contracts" / "pages.json").re
 
 
 def pages(n):
-    """쪽 n개의 목록 [{"index": FIRST_INDEX}, ...]을 돌려준다."""
-    return [{"index": FIRST_INDEX + i} for i in range(n)]
+    """쪽 n개의 목록 [{"page_index": FIRST_INDEX}, ...]을 돌려준다."""
+    return [{"page_index": FIRST_INDEX + i} for i in range(n)]
 
 
 def page_count(entries):
