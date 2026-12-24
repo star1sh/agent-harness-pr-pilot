@@ -11,3 +11,19 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest -v test_viewer
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: submission check with the base branch version of the checker
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # bootstrap only: fall back to the PR copy while the base branch has no checker yet
+          git show "$BASE:scripts/check_submission.py" > /tmp/check.py 2>/dev/null || cp scripts/check_submission.py /tmp/check.py
+          python3 /tmp/check.py range "$BASE" "$HEAD"
