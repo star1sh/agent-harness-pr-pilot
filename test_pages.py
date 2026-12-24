@@ -1,5 +1,5 @@
 import unittest
-from pages import pages, page_count
+from pages import pages, count_pages
 
 
 class Pages(unittest.TestCase):
@@ -8,4 +8,4 @@ class Pages(unittest.TestCase):
         self.assertEqual(pages(0), [])
 
     def test_count(self):
-        self.assertEqual(page_count(pages(3)), 3)
+        self.assertEqual(count_pages(pages(3)), 3)
