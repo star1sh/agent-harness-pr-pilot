@@ -3,7 +3,7 @@ on: pull_request
 permissions:
   contents: read
 jobs:
-  viewer:
+  viewer-renamed:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
