@@ -10,7 +10,8 @@ permissions:
   pull-requests: read
   statuses: write
 jobs:
-  ai-review:
+  # the job is NOT named ai-review: its own check run always passes, so only the status it posts may carry that name
+  ai-review-check:
     if: github.event_name == 'pull_request' || github.event.issue.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 2
