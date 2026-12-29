@@ -22,7 +22,7 @@ description: AI 리뷰 절차와 양식. 직접 실행(승인자가 자기 PC에
 - 실행 직전에 headRefOid를 다시 읽어 ‘리뷰할 커밋’과 같은지 본다. 다르면 새 커밋을 ‘리뷰할 커밋’으로 바꾸고 1단계부터 한다.
 - 다시 리뷰인지 본다. 이 PR에 이미 `[AI 리뷰] 결과`가 있으면 마지막 요약의 ‘리뷰한 커밋’을 ‘지난 커밋’으로 둔다. 지적 가운데 `git diff <지난 커밋> <리뷰할 커밋>`에서 바뀌지 않은 줄에 대한 것은 줄 코멘트로 달지 않고 요약 4절의 ‘이전 범위 지적’에 한 줄씩만 적는다. 보안 지적은 예외로 그대로 단다. 지난 지적은 작성자 답변을 보고 고쳐졌는지만 확인한다. (근거: AI-DLC 저장소 ai-pr-review-scope.md:14-16 “Code in the PR diff that has not changed since `since` was reviewable then; do not re-review it and do not report findings about it”, 보안 관점은 전체 18-24행, Anthropic 코드 리뷰 글 “Cap review rounds; after the first few, re-review only the new diff.”)
 - 리뷰 횟수(이 PR의 `[AI 리뷰] 결과` 수 + 1)를 절차 확인 표에 적는다. 3회째 이상이면 요약 4절 끝에 ‘리뷰 n회째: 다음 수정 전에 접근부터 다시 보기를 권함’을 적는다. (근거: Anthropic 코드 리뷰 글 “A round cap. After three rounds, the reviewer asks the author to step back and reconsider the approach.”)
-- 내장 /code-review를 `medium <번호>`로 실행한다. --comment는 붙이지 않는다(게시는 4단계에서 스크립트가 양식대로 한다).
+- 내장 /code-review를 `medium <번호> --include-nits --include-pre-existing`로 실행한다. 두 옵션이 없으면 최신 모델은 Nit·Pre-existing을 찾지 않는다(근거: Claude Code 문서 code-review-local ‘Show nits and pre-existing bugs’ “Below max effort on Fable models and Claude Opus 5.5 or later, /code-review hides pre-existing bugs and minor issues called nits by default. To include those findings, run /code-review --include-nits --include-pre-existing.”). --comment는 붙이지 않는다(게시는 4단계에서 스크립트가 양식대로 한다).
 - 끝난 뒤 headRefOid를 다시 읽는다. 그사이 새 커밋이 올라왔으면 게시하지 않고 자동으로 다시 돌리지도 않는다. 승인자에게 ‘리뷰 중 새 커밋 <커밋>이 올라옴, 다시 리뷰 필요’를 알린다(post_review.py도 커밋이 다르면 게시하지 않는다).
 - 리뷰가 이 PR을 읽지 못하고 다른 코드를 봤으면 리뷰 상태를 ‘실패(이유)’로 적고 지적은 올리지 않는다.
 - 리뷰가 오류나 중단으로 중간에 끝났으면 리뷰 상태를 ‘부분 완료(이유)’로 적고, 얻은 지적만 올린다. 어느 경우든 지적 0건으로 쓰지 않는다.
@@ -79,7 +79,7 @@ description: AI 리뷰 절차와 양식. 직접 실행(승인자가 자기 PC에
 <details><summary>확인한 범위</summary>
 
 - 리뷰한 커밋: <리뷰할 커밋>
-- 리뷰 도구: Claude Code 내장 /code-review (medium), REVIEW.md 기준 커밋 <main의 REVIEW.md 커밋>
+- 리뷰 도구: Claude Code 내장 /code-review (medium, Nit·Pre-existing 포함), REVIEW.md 기준 커밋 <main의 REVIEW.md 커밋>
 - 확인하지 않은 것: 직접 실행하지 않은 시험·명령 등
 </details>
 ```
