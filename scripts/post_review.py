@@ -16,25 +16,31 @@ import sys
 
 from check_ai_review import TITLE, problems, team_accounts, trusted
 
-SEVERITIES = ("Important", "Nit", "Pre-existing")
-RESULTS = ("고침", "안 고침", "질문")
+# Markers and meanings are the official Code Review severity table (code-review-pull-requests: 🔴 Important, 🟡 Nit, 🟣 Pre-existing)
+SEVERITIES = {"Important": ("🔴", "병합 전에 고쳐야 할 버그"), "Nit": ("🟡", "사소한 문제"), "Pre-existing": ("🟣", "이번 PR 전부터 있던 버그")}
+RESULTS = {"고침": "✅", "안 고침": "❌", "질문": "❓"}
 FINDING_FIELDS = (("problem", "문제"), ("evidence", "근거"), ("impact", "영향"), ("repro", "재현"), ("suggestion", "제안"))
 REPLY_FIELDS = (("what", "처리 내용"), ("where", "바뀐 곳"), ("check", "확인"))
 
 
 def finding_body(f):
+    """One line per field, verdict first, so the comment reads at a glance."""
     if f.get("severity") not in SEVERITIES:
-        raise ValueError(f"등급은 {SEVERITIES} 중 하나: {f.get('severity')}")
-    lines = [f"**[AI 리뷰 · {f['severity']}] {str(f.get('title', '')).strip()}**"]
-    lines += [f"- {label}: {str(f.get(key, '')).strip() or '없음'}" for key, label in FINDING_FIELDS]
+        raise ValueError(f"등급은 {tuple(SEVERITIES)} 중 하나: {f.get('severity')}")
+    mark, meaning = SEVERITIES[f["severity"]]
+    lines = [f"**{mark} [AI 리뷰 · {f['severity']}] {str(f.get('title', '')).strip()}**", f"- **판정**: {meaning}"]
+    if f.get("path"):
+        lines.append(f"- **위치**: `{f['path']}:{f.get('line', '')}`")
+    lines += [f"- **{label}**: {str(f.get(key, '')).strip() or '없음'}" for key, label in FINDING_FIELDS]
+    lines.append("- **처리**(승인자가 고름): 고칠 것 / 받아들임 / 해당 없음")
     return "\n".join(lines)
 
 
 def reply_body(r):
     if r.get("result") not in RESULTS:
-        raise ValueError(f"답변 결과는 {RESULTS} 중 하나: {r.get('result')}")
-    lines = [f"**[답변 · {r['result']}]**"]
-    lines += [f"- {label}: {str(r.get(key, '')).strip() or '없음'}" for key, label in REPLY_FIELDS]
+        raise ValueError(f"답변 결과는 {tuple(RESULTS)} 중 하나: {r.get('result')}")
+    lines = [f"**{RESULTS[r['result']]} [답변 · {r['result']}]**"]
+    lines += [f"- **{label}**: {str(r.get(key, '')).strip() or '없음'}" for key, label in REPLY_FIELDS]
     return "\n".join(lines)
 
 

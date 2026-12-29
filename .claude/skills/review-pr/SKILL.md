@@ -36,7 +36,7 @@ description: AI 리뷰 절차와 양식. 직접 실행(승인자가 자기 PC에
 
 ## 4. 요약 코멘트 1개 남기기
 - 게시 직전에 headRefOid를 다시 읽는다. ‘리뷰할 커밋’과 다르면 게시하지 않고 승인자에게 다시 리뷰하라고 알린다. 자동으로 다시 돌리지 않는다.
-- 요약을 저장소 밖 임시 파일 summary.md에 쓰고 `python3 scripts/post_review.py review <번호> --commit <리뷰할 커밋> --summary <summary.md> --findings <findings.json>`로 올린다. 스크립트가 최신 커밋과 요약 양식을 확인한 뒤, 줄 코멘트를 `[AI 리뷰 · 등급]` 양식(문제·근거·영향·재현·제안)으로 한 번에 달고 요약을 남긴다. 줄 코멘트를 달 수 없으면 요약에 옮긴다. 실패하면 승인자에게 알린다.
+- 요약을 저장소 밖 임시 파일 summary.md에 쓰고 `python3 scripts/post_review.py review <번호> --commit <리뷰할 커밋> --summary <summary.md> --findings <findings.json>`로 올린다. 스크립트가 최신 커밋과 요약 양식을 확인한 뒤, 줄 코멘트를 `🔴/🟡/🟣 [AI 리뷰 · 등급]` 양식(판정·위치·문제·근거·영향·재현·제안·승인자 처리를 한 줄씩)으로 한 번에 달고 요약을 남긴다. 줄 코멘트를 달 수 없으면 요약에 옮긴다. 실패하면 승인자에게 알린다.
 - 지적이 없어도 반드시 남긴다. 양식:
 ```
 ### [AI 리뷰] 결과
