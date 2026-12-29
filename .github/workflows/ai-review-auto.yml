@@ -1,6 +1,6 @@
-name: AI review (CI)
-# 트랙 B(CI 자동 리뷰): PR을 올리거나 새 커밋이 오면 AI 리뷰가 자동으로 돈다. 이 작업(ai-review-ci)을 필수 검사로 쓴다.
-# 쓰려면 .github/workflows/에 두고 인증 비밀값을 넣는다(트랙 A와 이름이 달라 함께 둬도 겹치지 않음).
+name: AI review (automatic)
+# 자동 실행: PR을 올리거나 새 커밋이 오면 AI 리뷰가 자동으로 돈다. 이 작업(ai-review-auto)을 필수 검사로 쓴다.
+# 쓰려면 .github/workflows/에 두고 인증 비밀값을 넣는다(직접 실행과 이름이 달라 함께 둬도 겹치지 않음).
 # pull_request_target이라 main에 있는 이 파일·스킬·REVIEW.md·검사기로 돈다. PR 코드는 체크아웃하거나 실행하지 않고 git으로 읽기만 한다
 # (claude-code-action 보안 문서 “Do not check out an untrusted ref into the workspace root before this action.”).
 # 인증 비밀값은 하나만 둔다: CLAUDE_CODE_OAUTH_TOKEN(Claude 구독, `claude setup-token`) 또는 ANTHROPIC_API_KEY(Claude Console).
@@ -12,10 +12,10 @@ permissions:
   pull-requests: write
   issues: write
 concurrency:  # the last push decides; an older run is cancelled
-  group: ai-review-ci-${{ github.event.pull_request.number }}
+  group: ai-review-auto-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  ai-review-ci:
+  ai-review-auto:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30

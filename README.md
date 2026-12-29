@@ -13,7 +13,7 @@
 | 검사 스크립트 | `scripts/check_submission.py`(제출 규칙, 담당이 아닌 기능의 파일 변경), `scripts/post_review.py`(리뷰·답변을 양식대로 게시), `scripts/check_ai_review.py`(AI 리뷰가 최신 커밋에 있었는지) |
 | PR 규칙·비밀값 검사 | `scripts/check_pr.py`(PR 양식 칸, 공유 규격 변경 시 합의 PR 링크, 지워진 시험 경고), `.gitleaks.toml`(비밀값 검사 설정) |
 | CI | `.github/workflows/check.yml`(viewer·harness·secrets·scenarios), `.github/workflows/pr-rules.yml`(pr-rules) |
-| AI 리뷰 두 트랙 | 트랙 A(CI 없이): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐). 트랙 B(CI 자동): `.github/workflows/ai-review-ci.yml`(ai-review-ci, 리뷰용 토큰을 넣기 전이라 꺼 둠) |
+| AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 리뷰용 토큰을 넣기 전이라 꺼 둠) |
 | 하네스 자체 시험 | `test_check_ai_review.py`, `test_check_submission.py`, `test_check_pr.py` |
 | 안내·근거 | `GUIDE_AUTHOR.md`(PR 올리는 사람), `GUIDE_REVIEWER.md`(승인자), `SOURCES.md`(규칙별 원문 근거) |
 
@@ -26,8 +26,8 @@
 1. 작성자가 Claude Code로 명세대로 구현하고 “GitHub에 올려줘”로 PR을 냅니다. PR 양식이 실제 변경으로 채워집니다.
 2. GitHub Actions가 검사를 돌립니다.
    - 필수 검사: viewer(뷰어 시험), harness(제출 규칙, 담당이 아닌 기능의 파일 변경), scenarios(시험 전부)
-   - 함께 도는 검사: secrets(비밀값), pr-rules(PR 양식 칸, 합의 PR 링크, 지워진 시험 경고), 그리고 AI 리뷰 확인(트랙 A는 ai-review, 트랙 B는 ai-review-ci). 실제 PR에서 동작을 확인한 뒤 필수 검사에 넣습니다.
-3. AI 리뷰가 줄 코멘트와 요약을 양식대로 답니다. 두 트랙을 둘 다 만들어 두었습니다. 트랙 A(CI 없이)는 승인자가 자기 Claude Code에서 “PR <번호> 리뷰해줘”로 돌리고, ai-review가 그 리뷰가 최신 커밋에 있는지 확인합니다. 트랙 B(CI 자동)는 PR을 올리면 GitHub Actions가 돌립니다(ai-review-ci). 지금은 트랙 A가 켜져 있고, 트랙 B는 리뷰용 토큰을 넣으면 켭니다. AI 지적은 아직 병합을 막지 않습니다(지켜보기). 승인자가 지적마다 고칠 것·받아들임·해당 없음을 정합니다.
+   - 함께 도는 검사: secrets(비밀값), pr-rules(PR 양식 칸, 합의 PR 링크, 지워진 시험 경고), 그리고 AI 리뷰 확인(직접 실행은 ai-review, 자동 실행은 ai-review-auto). 실제 PR에서 동작을 확인한 뒤 필수 검사에 넣습니다.
+3. AI 리뷰가 줄 코멘트와 요약을 양식대로 답니다. 두 가지 실행 방법을 모두 만들어 두었습니다. 직접 실행은 승인자가 자기 PC의 Claude Code에서 “PR <번호> 리뷰해줘”로 돌리고, ai-review가 그 리뷰가 최신 커밋에 있는지 확인합니다. 자동 실행은 PR을 올리면 GitHub Actions가 돌립니다(ai-review-auto). 지금은 직접 실행이 켜져 있고, 자동 실행은 리뷰용 토큰을 넣으면 켭니다. AI 지적은 아직 병합을 막지 않습니다(지켜보기). 승인자가 지적마다 고칠 것·받아들임·해당 없음을 정합니다.
 4. 작성자는 지적마다 답변 양식(고침·안 고침·질문)으로 답하고 같은 PR에 고쳐 올립니다.
 5. 작성자가 아닌 1명이 승인 검토 코멘트를 남기고 승인하면 병합됩니다. 공유 규격을 바꾼 PR은 받는 쪽 담당자의 승인도 필요합니다.
 
