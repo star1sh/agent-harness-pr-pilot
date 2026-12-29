@@ -1,4 +1,4 @@
-# AI 리뷰 기준과 코멘트 양식
+# AI 리뷰 기준
 
 AI 리뷰어는 코멘트만 남긴다. 승인과 변경 요청은 하지 않는다. 최종 결정은 작성자 외 승인자가 한다.
 이 리뷰의 지적은 처음엔 병합을 막지 않는다(지켜보기). 지적마다 사람 승인자가 고칠 것·받아들임·해당 없음을 정한다. (근거: AI-DLC 저장소 CONTRIBUTING.md:140-141 AIDA “never blocks a merge”, onboarding.md:89-92 “which you want fixed, which you accept, and which don't apply”, Anthropic 후속 글 Step 3 “new AI reviewers start in shadow mode”)
