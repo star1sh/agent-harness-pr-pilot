@@ -11,7 +11,7 @@
 | 하네스 규칙 | `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`(AI 리뷰 기준), `components.yaml`(기능 연결표), `.github/CODEOWNERS`, `.github/pull_request_template.md` |
 | 스킬 | `.claude/skills/start-task`(“개발 시작”), `submit-pr`(“GitHub에 올려줘”), `review-pr`(“PR <번호> 리뷰해줘”, 승인자용) |
 | 검사 스크립트 | `scripts/check_submission.py`(제출 규칙, 담당이 아닌 기능의 파일 변경), `scripts/post_review.py`(리뷰·답변을 양식대로 게시), `scripts/check_ai_review.py`(AI 리뷰가 최신 커밋에 있었는지) |
-| PR 규칙·비밀값 검사 | `scripts/check_pr.py`(PR 양식 칸, 공유 규격 변경 시 합의 PR 링크, 지워진 시험 경고), `.gitleaks.toml`(비밀값 검사 설정) |
+| PR 규칙·비밀값 검사 | `scripts/check_pr.py`(PR 양식 칸, 공유 규격 변경 시 맞춘 상대, 지워진 시험 경고), `.gitleaks.toml`(비밀값 검사 설정) |
 | CI | `.github/workflows/check.yml`(viewer·harness·secrets·scenarios), `.github/workflows/pr-rules.yml`(pr-rules) |
 | AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 리뷰용 토큰을 넣기 전이라 꺼 둠) |
 | 하네스 자체 시험 | `test_check_ai_review.py`, `test_check_submission.py`, `test_check_pr.py` |
@@ -19,49 +19,41 @@
 
 ## 설계 (12/29 기준)
 ```
-[① 개발자 PC — 각자]
-   사람이 만들 것을 말하면 AI가 명세 초안(specs/)을 쓰고, 사람이 기대 결과·예외를 확인해 확정
-   Claude Code·Codex가 규칙(AGENTS.md)과 스킬을 따라 구현
-   훅이 비밀값 파일·main 직접 push를 막음
-        │  "GitHub에 올려줘" → submit-pr: 검사 → submit/작업 브랜치 → PR(양식은 AI가 실제 변경으로 채움)
+[① 개발자 PC — 작성자 + AI]
+   1. 명세: 작성자가 만들 것을 말하면 AI가 설명서 초안(specs/)을 쓰고 모르는 점을 묻는다.
+            작성자가 답하고 기대 결과·예외를 확인해 확정한다.
+   2. 개발: AI가 코드와 시험을 만들고 PC에서 시험한다. 요구 해석이 갈리면 멈추고 작성자에게 묻는다.
+   3. PR 문서화와 올리기: 작성자가 "GitHub에 올려줘" → AI가 검사를 돌리고 PR 양식을 실제 변경으로 채운다
+            (무엇을·왜, 고른 방법과 대안, 시험 결과, 리뷰어에게 묻는 질문, 공유 규격 변경).
+            작성자가 읽고 사실과 맞는지, 이유와 질문이 빠지지 않았는지 확인한 뒤 PR이 올라간다.
         ▼
-[② GitHub 저장소(이 시험 저장소)]
-   PR이 열리면 GitHub Actions(GitHub 서버)가 자동으로:
-     · harness  : 제출 검사(main에 있는 판의 검사기로), 담당이 아닌 기능의 파일 변경 차단
-     · secrets  : 비밀값 내용 검사(gitleaks)
-     · viewer   : 뷰어 시험
-     · scenarios: 시험 전부
-     · pr-rules : PR 양식 칸, 공유 규격을 바꿨으면 합의 PR 링크, 지워진 시험 경고
-   AI 리뷰(두 가지 실행 방법 중 팀이 고른 것):
-     · 직접 실행: 승인자가 자기 PC에서 "PR <번호> 리뷰해줘" → ai-review가 리뷰가 올라왔는지 확인
-     · 자동 실행: PR이 열리거나 새 커밋이 오면 ai-review-auto가 리뷰하고 올라왔는지 확인(이 저장소는 토큰을 넣기 전이라 꺼 둠)
-     · 어느 쪽이든 줄 코멘트·요약을 양식대로 달고, 지적 내용으로는 막지 않음
-   병합 규칙: 검사 통과 + 작성자 외 승인 + (공유 규격이면) 받는 쪽 승인
-        │
+[② GitHub(이 시험 저장소) — GitHub Actions(자동 검사)와 AI 리뷰]
+   4. 자동 검사: 뷰어 시험, 제출 규칙(담당이 아닌 기능의 파일 포함), 비밀값, 시험 전부, PR 양식 빈칸
+   5. AI 리뷰: 직접 실행(승인자가 "PR <번호> 리뷰해줘") 또는 자동 실행(PR을 올리면 자동, 이 저장소는 토큰을 넣기 전이라 꺼 둠)
+            → 🔴🟡🟣 줄 코멘트와 요약(명세대로 됐나·충돌이 없나·코드가 최적인가). 지적 내용으로는 막지 않음
         ▼
 [③ 사람 — 승인자]
-   GitHub 웹에서 검사 결과와 AI 지적을 보고, 지적마다 고칠 것·받아들임·해당 없음을 정함
-   승인 검토 코멘트를 남기고 승인 / 변경 요청
-        │  지적·변경 요청이 오면 → ①로 돌아가 에이전트가 답변 양식으로 답하고 같은 PR에 수정
+   6. 지적 판단: 지적마다 고칠 것·받아들임·해당 없음을 정한다
+        │ 고칠 것이 있으면 → ①로: 작성자가 AI에게 고치게 하고, AI가 답변 양식으로 답한 뒤 같은 PR에 다시 올림 → 4부터 다시
+   7. 승인: 승인 검토 코멘트를 남기고 승인 / 변경 요청
         ▼
-   main 병합 → 이후 각자 자기 기능 유지보수 (같은 흐름 반복)
-   하네스 파일(규칙·스킬·검사기·CI)은 PR이 아니라 설정 관리자가 로컬 시험 뒤 직접 반영
+   main에 합쳐짐 → 이후 각자 자기 기능 유지보수 (같은 흐름 반복)
 ```
 
-| 단계 | 누가 | 어디서 | 쓰는 파일·설정 |
+| 어디서 | 단계 | AI가 하는 일 | 사람이 하는 일 |
 | --- | --- | --- | --- |
-| 1. 명세 | AI가 초안, 기능 담당자가 확인·확정 | 각자 | specs/, start-task |
-| 2. 합의 PR (공유 규격을 바꿀 때만) | 보내는 쪽이 올리고 받는 쪽이 승인 | GitHub | components.yaml, CODEOWNERS |
-| 3. 구현·자체 검사 | 에이전트 | 개발자 PC | AGENTS.md, start-task, 훅 |
-| 4. 올리기 | 에이전트 | 개발자 PC → GitHub | submit-pr, PR 양식, check_submission.py |
-| 5. 자동 검사 | GitHub Actions | GitHub | check.yml(viewer, harness, secrets, scenarios), pr-rules.yml, check_pr.py, .gitleaks.toml |
-| 6. AI 리뷰 | 직접 실행: 승인자의 Claude Code / 자동 실행: GitHub Actions | 승인자 PC / GitHub | REVIEW.md, review-pr, 공식 /code-review, post_review.py, ai-review-check.yml(직접) 또는 ai-review-auto.yml(자동, 토큰) |
-| 7. 지적 처리 | 작성자 + 에이전트 | 개발자 PC | submit-pr로 다시 올리기(답변 양식, post_review.py reply) |
-| 8. 승인·병합 | 승인자 | GitHub 웹 | 브랜치 보호, 승인자 안내서(승인 검토 양식) |
+| 개발자 PC | 1. 명세 | 설명서 초안 작성, 모르는 점 질문 | 작성자: 만들 것을 말하고, 질문에 답하고, 기대 결과·예외를 확정 |
+| 개발자 PC | 2. 개발 | 코드·시험 작성, PC에서 시험 | 작성자: 요구 해석이 갈리면 정함 |
+| 개발자 PC | 3. PR 문서화와 올리기 | 검사 후 PR 양식을 실제 변경으로 채우고 PR을 만듦 | 작성자: “GitHub에 올려줘”라고 하고, PR 설명이 사실과 맞는지·이유와 리뷰어에게 묻는 질문이 빠지지 않았는지 확인 |
+| GitHub | 4. 자동 검사 | (GitHub Actions가 자동으로 돌림) | 작성자: 빨강이면 AI에게 원인을 고치게 함 |
+| GitHub | 5. AI 리뷰 | 줄 코멘트와 요약을 양식대로 닮 | 승인자: 직접 실행이면 “PR <번호> 리뷰해줘” |
+| GitHub → 개발자 PC | 6. 지적 판단과 고치기 | 고치고 답변 양식으로 답함 | 승인자: 지적마다 고칠지 정함. 작성자: 고칠 것을 AI에게 시키고 답변을 확인 |
+| GitHub | 7. 승인·합치기 | - | 승인자: 승인 검토 코멘트(8항목)를 쓰고 승인 또는 변경 요청 |
+
+PR을 올리기 전에, 다른 기능과 연결된 변수·함수·값(공유 규격)이 바뀌었으면 그 기능 담당자에게 알린다(말이나 메신저로). PR 설명의 ‘공유 규격 변경’ 줄에 누구와 무엇을 맞췄는지 적고, 공유 규격 파일이 바뀐 PR은 그 담당자가 승인해야 병합된다(CODEOWNERS).
 
 이 저장소에서:
 - PR과 AI 리뷰는 하네스가 검사할 기능 코드(예제 코드) 변경에만 씁니다. 하네스 파일만 바뀐 PR은 AI 리뷰 확인이 통과시킵니다.
-- 공유 규격(`contracts/`)을 바꿀 때는 규격 기록만 바꾸는 합의 PR을 먼저 내고, 받는 쪽 담당자 승인·병합 뒤 구현합니다.
 - 지금 필수 검사는 viewer·harness·scenarios입니다. secrets·pr-rules·AI 리뷰 확인은 실제 PR에서 동작을 확인한 뒤 필수 검사에 넣습니다.
 
 ## main 보호 설정
