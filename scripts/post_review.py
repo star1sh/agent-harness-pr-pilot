@@ -9,10 +9,11 @@ replies.json:  [{"comment_id", "result": "고침"|"안 고침"|"질문", "what",
 Bodies go to GitHub as JSON on stdin, never through a shell. The review is posted as COMMENT only: it never approves.
 """
 import json
+import re
 import subprocess
 import sys
 
-from check_ai_review import structure
+from check_ai_review import TITLE, problems
 
 SEVERITIES = ("Important", "Nit", "Pre-existing")
 RESULTS = ("고침", "안 고침", "질문")
@@ -48,13 +49,16 @@ def opt(argv, name):
 
 def review(base, pr, argv):
     commit = opt(argv, "--commit")
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        sys.exit(f"게시하지 않음: --commit은 커밋 SHA(7~40자)여야 함: {commit!r}")
     summary = open(opt(argv, "--summary"), encoding="utf-8").read()
     findings = json.load(open(opt(argv, "--findings"), encoding="utf-8"))
     ok, head = gh(["api", f"{base}/pulls/{pr}", "--jq", ".head.sha"])
     if not ok or not head.startswith(commit):
         sys.exit(f"게시하지 않음: 리뷰한 커밋 {commit[:12]}이 PR 최신 커밋 {head[:12]}과 다름(다시 리뷰)")
-    bad = structure(summary)
-    if not summary.lstrip().startswith("### [AI 리뷰] 결과") or bad:
+    # same checks as the ai-review check, except the status: a partial or failed review is still posted and stays red
+    bad = [p for p in problems(summary, head) if not p.startswith("리뷰 상태")]
+    if not summary.lstrip().startswith(TITLE) or bad:
         sys.exit("게시하지 않음: 요약이 양식과 다름 " + "; ".join(bad))
     comments = [{"path": f["path"], "line": int(f["line"]), "side": f.get("side", "RIGHT"), "body": finding_body(f)}
                 for f in findings]
@@ -70,7 +74,7 @@ def review(base, pr, argv):
             print("줄 코멘트 게시 실패, 요약에 옮김:", out[-200:])
     ok, out = gh(["api", "-X", "POST", f"{base}/issues/{pr}/comments", "--input", "-"], {"body": summary})
     if not ok:
-        sys.exit("요약 게시 실패: " + out[-300:])
+        sys.exit(f"요약 게시 실패(줄 코멘트 {posted}건은 이미 게시됨: 다시 실행할 때 --findings에 [] 파일을 주면 요약만 올림): " + out[-300:])
     print(f"게시함: 줄 코멘트 {posted}건, 요약 1건" + (f"(줄 코멘트로 못 단 {len(comments)}건은 요약에 옮김)" if comments and not posted else ""))
 
 

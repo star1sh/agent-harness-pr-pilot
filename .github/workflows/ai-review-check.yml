@@ -30,8 +30,6 @@ jobs:
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
-          # first PR only: main has no checker yet, so skip without a status. After that PR merges this line never fires.
-          if [ ! -f scripts/check_ai_review.py ]; then echo "checker is not on main yet: skip"; exit 0; fi
           HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
           set +e
           python3 scripts/check_ai_review.py "$PR" --repo "$REPO"

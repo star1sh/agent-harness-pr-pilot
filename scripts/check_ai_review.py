@@ -13,7 +13,6 @@ from pathlib import Path
 TITLE = "### [AI 리뷰] 결과"
 SECTIONS = ["리뷰 상태:", "**절차 확인**", "**1. 명세대로 됐나**", "**2. 충돌이 없나**",
             "**3. 코드가 최적인가**", "**4. AI 지적**"]
-TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}  # used only while components.yaml names no accounts
 
 
 def structure(body):
@@ -37,18 +36,17 @@ def problems(body, head_sha):
 
 
 def team_accounts(path="components.yaml"):
-    """admin and owner accounts from the feature map on main; empty set when the team has not filled it in."""
+    """admin and owner accounts (lower case) from the feature map on main; empty set when the team has not filled it in."""
     try:
         text = Path(path).read_text(encoding="utf-8")
     except OSError:
         return set()
-    return set(re.findall(r'^\s*(?:admin|owner):\s*"?@([A-Za-z0-9-]+)"?', text, re.M))
+    return {a.lower() for a in re.findall(r"""^\s*(?:admin|owner):\s*["']?@([A-Za-z0-9-]+)""", text, re.M)}
 
 
 def trusted(comment, pr_author, accounts):
-    if comment["user"] == pr_author:  # the author cannot post the AI review of their own PR
-        return False
-    return comment["user"] in accounts if accounts else comment["author_association"] in TRUSTED
+    user = comment["user"].lower()  # GitHub logins ignore case
+    return user != pr_author.lower() and user in accounts  # the author cannot post the AI review of their own PR
 
 
 def gh(*args):
@@ -60,14 +58,16 @@ def main(argv):
     base = f"repos/{argv[argv.index('--repo') + 1]}" if "--repo" in argv else "repos/{owner}/{repo}"
     try:
         head, author = gh("api", f"{base}/pulls/{pr}", "--jq", "[.head.sha, .user.login] | @tsv").strip().split("\t")
-        lines = gh("api", "--paginate", f"{base}/issues/{pr}/comments?per_page=100", "--jq",
-                   ".[] | {body, user: .user.login, author_association} | @json").splitlines()
+        out = gh("api", "--paginate", f"{base}/issues/{pr}/comments?per_page=100", "--jq", ".[] | {body, user: .user.login} | @json")
+        comments = [json.loads(s) for s in out.split("\n") if s]  # not splitlines(): U+2028 inside a body is no line break here
     except (subprocess.CalledProcessError, ValueError) as e:
         print("검사하지 못함(GitHub 조회 오류):", getattr(e, "stderr", e))
         return 2
     accounts = team_accounts()
-    summaries = [c for c in map(json.loads, filter(None, lines))
-                 if c["body"].lstrip().startswith(TITLE) and trusted(c, author, accounts)]
+    if not accounts:
+        print("검사하지 못함: components.yaml에 admin·owner 계정이 없음")
+        return 2
+    summaries = [c for c in comments if c["body"].lstrip().startswith(TITLE) and trusted(c, author, accounts)]
     found = problems(summaries[-1]["body"], head) if summaries else ["AI 리뷰 요약 코멘트가 없음(작성자가 아닌 팀원이 남긴 것만 셈)"]
     for f in found:
         print("-", f)
