@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from viewer import open_page, page_label
+from viewer import open_page, page_label, range_label
 
 
 class SourceLink(unittest.TestCase):
@@ -22,3 +22,15 @@ class PageLabel(unittest.TestCase):
                 with self.assertRaises(ValueError) as caught:
                     page_label(value)
                 self.assertIn(f"got {value!r}", str(caught.exception))
+
+
+class RangeLabel(unittest.TestCase):
+    def test_range(self):
+        self.assertEqual(range_label(2, 4), "3~5쪽")
+        self.assertEqual(range_label(0, 0), "1쪽")
+
+    def test_invalid(self):
+        for start, end in ((-1, 2), (0, 1.5), ("1", 2), (3, 2)):
+            with self.subTest(start=start, end=end):
+                with self.assertRaises(ValueError):
+                    range_label(start, end)

@@ -11,6 +11,14 @@ def page_label(index):
     return f"{open_page(index)}쪽"
 
 
+def range_label(start, end):
+    """index 범위를 화면 표시 문자열로 바꾼다. 예: (2, 4) → "3~5쪽", (2, 2) → "3쪽"."""
+    first, last = page_label(start), page_label(end)  # both values are checked the same way as a single page
+    if start > end:
+        raise ValueError(f"start must not be after end, got {start!r} > {end!r}")
+    return first if start == end else f"{open_page(start)}~{last}"
+
+
 def labels(entries):
     """pages 기능이 보낸 쪽 목록을 화면 표시 문자열로 바꾼다."""
     return [page_label(e["index"]) for e in entries]
