@@ -1,0 +1,47 @@
+name: AI review check
+# 리뷰가 최신 커밋에 대해 양식대로 남았는지만 본다(지적 내용으로 막지 않음). 근거: AI-DLC "hard on the review having happened and soft on its verdict"
+# pull_request_target and issue_comment both run main's copy of this file, so a PR cannot change the check. PR code is never checked out or run.
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+concurrency:  # the last event for a PR decides; an older run cannot overwrite a newer result
+  group: ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+jobs:
+  # the job is NOT named ai-review: its own check run always passes, so only the status it posts may carry that name
+  ai-review-check:
+    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}  # checker and components.yaml come from main
+          persist-credentials: false
+      - name: check the AI review summary of the latest commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # pull_request_target carries the head commit; a comment event has to look it up (retried, so one GitHub error does not leave an old status)
+          HEAD_SHA="$EVENT_HEAD"
+          for i in 1 2 3; do [ -n "$HEAD_SHA" ] && break; HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha) || { HEAD_SHA=""; sleep 5; }; done
+          [ -n "$HEAD_SHA" ] || { echo "could not read the PR head commit"; exit 1; }
+          set +e
+          python3 scripts/check_ai_review.py "$PR" --repo "$REPO"
+          CODE=$?
+          set -e
+          case "$CODE" in
+            0) STATE=success; DESC="AI review summary for the latest commit" ;;
+            1) STATE=failure; DESC="no AI review summary for the latest commit, or template incomplete" ;;
+            *) STATE=error; DESC="checker could not read GitHub; rerun this job" ;;
+          esac
+          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$STATE" -f context=ai-review -f description="$DESC"
