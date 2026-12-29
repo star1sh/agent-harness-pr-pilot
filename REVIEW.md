@@ -24,8 +24,8 @@ AI 리뷰어는 코멘트만 남긴다. 승인과 변경 요청은 하지 않는
 
 ## 등급
 리뷰 도구(Claude Code 내장 /code-review)의 등급을 그대로 쓴다. (근거: Claude Code Docs “Severity levels”)
-- Important: 병합 전에 고쳐야 할 버그. 명세를 어기거나 다른 기능을 깨는 변경, 시험을 약하게 고쳐 실패를 숨긴 변경, 합의 PR 없이 다른 기능이 받는 값·함수를 바꾼 변경도 Important로 본다. (뒤의 세 가지는 팀 규칙: AGENTS.md)
-- Nit: 고치면 좋은 사소한 문제
+- Important: 병합 전에 고쳐야 할 버그
+- Nit: 사소한 문제
 - Pre-existing: 이번 PR 전부터 있던 버그
 
 코멘트 모양과 요약은 이 파일로 바꿀 수 없다. 리뷰 도구는 REVIEW.md를 무엇을 볼지에만 쓴다(Claude Code Docs: 리뷰 형식은 바꿀 수 없음, 시험 저장소 PR #30의 1차 AI 리뷰에서 확인). 코멘트 양식은 승인자용 review-pr 스킬에 있다.
