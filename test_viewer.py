@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from viewer import open_page, page_label, range_label
+from viewer import open_page, page_label, range_label, total_label
 
 
 class SourceLink(unittest.TestCase):
@@ -34,3 +34,9 @@ class RangeLabel(unittest.TestCase):
             with self.subTest(start=start, end=end):
                 with self.assertRaises(ValueError):
                     range_label(start, end)
+
+
+class TotalLabel(unittest.TestCase):
+    def test_total(self):
+        self.assertEqual(total_label([{"index": 0}, {"index": 1}, {"index": 2}]), "총 3쪽")
+        self.assertEqual(total_label([{"index": 0}]), "총 1쪽")

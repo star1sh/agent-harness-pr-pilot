@@ -19,6 +19,11 @@ def range_label(start, end):
     return first if start == end else f"{open_page(start)}~{last}"
 
 
+def total_label(entries):
+    """pages 기능이 보낸 쪽 목록의 전체 쪽 수를 화면 표시 문자열로 바꾼다. 예: 쪽 3개 → "총 3쪽"."""
+    return f"총 {pages_feature.page_count(entries)}쪽"
+
+
 def labels(entries):
     """pages 기능이 보낸 쪽 목록을 화면 표시 문자열로 바꾼다."""
     return [page_label(e["index"]) for e in entries]
