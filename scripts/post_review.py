@@ -59,9 +59,11 @@ def review(base, pr, argv):
     comments = [{"path": f["path"], "line": int(f["line"]), "side": f.get("side", "RIGHT"), "body": finding_body(f)}
                 for f in findings]
     note = "AI 리뷰 줄 코멘트입니다. 요약은 이 PR의 ‘[AI 리뷰] 결과’ 코멘트에 있습니다."
+    posted = 0
     if comments:
         ok, out = gh(["api", "-X", "POST", f"{base}/pulls/{pr}/reviews", "--input", "-"],
                      {"commit_id": head, "event": "COMMENT", "body": note, "comments": comments})
+        posted = len(comments) if ok else 0
         if not ok:  # GitHub refuses the whole review when one line is outside the diff: keep every finding visible
             summary += "\n\n**줄 코멘트로 달지 못해 여기에 옮긴 지적**\n\n" + "\n\n".join(
                 f"`{f['path']}:{f['line']}`\n{finding_body(f)}" for f in findings)
@@ -69,7 +71,7 @@ def review(base, pr, argv):
     ok, out = gh(["api", "-X", "POST", f"{base}/issues/{pr}/comments", "--input", "-"], {"body": summary})
     if not ok:
         sys.exit("요약 게시 실패: " + out[-300:])
-    print(f"게시함: 줄 코멘트 {len(comments)}건, 요약 1건")
+    print(f"게시함: 줄 코멘트 {posted}건, 요약 1건" + (f"(줄 코멘트로 못 단 {len(comments)}건은 요약에 옮김)" if comments and not posted else ""))
 
 
 def reply(base, pr, argv):
