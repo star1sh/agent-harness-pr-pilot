@@ -20,8 +20,11 @@ def range_label(start, end):
 
 
 def total_label(entries):
-    """pages 기능이 보낸 쪽 목록의 전체 쪽 수를 화면 표시 문자열로 바꾼다. 예: 쪽 3개 → "총 3쪽"."""
-    return f"총 {pages_feature.page_count(entries)}쪽"
+    """pages 기능이 보낸 쪽 목록의 전체 쪽 수를 화면 표시 문자열로 바꾼다. 예: 쪽 3개 → "총 3쪽", 빈 목록 → "쪽 없음"."""
+    if not isinstance(entries, list):
+        raise ValueError(f"entries must be a list, got {entries!r}")
+    count = pages_feature.page_count(entries)
+    return f"총 {count}쪽" if count else "쪽 없음"
 
 
 def labels(entries):

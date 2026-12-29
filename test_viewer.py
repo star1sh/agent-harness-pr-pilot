@@ -40,3 +40,12 @@ class TotalLabel(unittest.TestCase):
     def test_total(self):
         self.assertEqual(total_label([{"index": 0}, {"index": 1}, {"index": 2}]), "총 3쪽")
         self.assertEqual(total_label([{"index": 0}]), "총 1쪽")
+
+    def test_empty(self):
+        self.assertEqual(total_label([]), "쪽 없음")
+
+    def test_invalid(self):
+        for value in ("abc", {"index": 0}, None):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    total_label(value)
