@@ -5,3 +5,5 @@ Branch protection pilot (synthetic only).
 
 Added after approval.
 Edited by the author account.
+
+<!-- 양식 시험용 줄: 이 PR은 병합하지 않습니다 -->
