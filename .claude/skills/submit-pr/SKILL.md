@@ -21,7 +21,7 @@ description: Agent 플랫폼 작업을 GitHub PR로 제출하거나 기존 PR에
 
 ## 3. 검사
 - 선택한 파일만 스테이징한다. python3 scripts/check_submission.py staged를 실행하고 통과하면 제출 커밋을 만든다.
-- 깨끗한 제출 폴더에서 저장소가 지정한 빌드·기능 시험과 보안 검사를 실행한다. 필수 검사 명령이 정의되지 않았거나 실패하면 제출을 보류한다.
+- 깨끗한 제출 폴더에서 저장소가 지정한 빌드·기능 시험과(정해져 있으면) 보안 검사를 실행한다. 필수 검사 명령이 정의되지 않았거나 실패하면 제출을 보류한다.
 - git rev-parse origin/main과 git rev-parse HEAD의 결과로 python3 scripts/check_submission.py range BASE_SHA HEAD_SHA를 실행한다.
 - 마지막 원격 조회에서 main이 바뀌면 2단계부터 반복한다. 검사 후 코드가 바뀌면 재검사한다.
 
@@ -30,4 +30,5 @@ description: Agent 플랫폼 작업을 GitHub PR로 제출하거나 기존 PR에
 - 시험한 SHA, 기대값과 실제값, 미확인 범위, 시스템 평가 ID를 구분한다. 예시 수치를 실측처럼 쓰지 않는다.
 - 승인된 제출 브랜치에만 검사한 커밋을 올린다. 처음이면 gh pr create, 수정이면 기존 PR에 변경 요약과 재검사 결과를 추가한다. 타인의 코멘트를 덮어쓰지 않는다.
 - 재제출할 때는 PR 양식의 [재제출 때 갱신] 칸을 모두 다시 확인한다: 3절 전체(main을 다시 조회한 커밋과 시각, 검사한 제출 커밋), 2절의 되돌리는 방법(커밋이 늘었으면 병합 커밋 기준), 4절 표(새 시험과 결과). 바뀐 것이 없으면 그대로라고 적는다.
+- 재제출할 때는 리뷰 코멘트(AI·사람)마다 답변을 저장소 밖 임시 파일 replies.json에 정리해(comment_id, result: 고침 / 안 고침 / 질문, what: 처리 내용, where: 바뀐 곳과 커밋, check: 확인한 시험) `python3 scripts/post_review.py reply <번호> --replies <replies.json>`로 답한다. 답변은 `[답변 · 결과]` 양식으로 달린다. 본문을 명령줄에 넣지 않는다. (양식은 팀 규칙)
 - PR 링크, 제출 SHA, CI 대기·통과·실패 상태를 반환한다. CI 재실행과 병합은 별도 절차다.
