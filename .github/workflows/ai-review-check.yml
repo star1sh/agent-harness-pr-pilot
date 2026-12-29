@@ -1,4 +1,6 @@
 name: AI review check
+# 트랙 A(CI 없이 리뷰): 승인자가 자기 PC의 Claude Code에서 “PR <번호> 리뷰해줘”로 리뷰한다(구독). 이 워크플로는 AI·토큰 없이
+# 그 리뷰가 최신 커밋에 양식대로 올라왔는지만 확인해 상태 ai-review를 남긴다. 쓰려면 .github/workflows/에 둔다(트랙 B와 이름이 달라 함께 둬도 겹치지 않음).
 # 리뷰가 최신 커밋에 대해 양식대로 남았는지만 본다(지적 내용으로 막지 않음). 근거: AI-DLC "hard on the review having happened and soft on its verdict"
 # pull_request_target and issue_comment both run main's copy of this file, so a PR cannot change the check. PR code is never checked out or run.
 on:

@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: AI 리뷰 절차와 양식. 기본은 CI(.github/workflows/ai-review.yml)가 PR마다 이 스킬의 2~4단계를 따라 자동으로 돈다. 사람이 쓰는 경우는 AI 리뷰용 토큰이 없는 저장소에서 승인자가 "PR <번호> 리뷰해줘"처럼 명시적으로 요청할 때다. Claude Code 내장 /code-review로 리뷰하고, scripts/post_review.py로 줄 코멘트와 요약(명세대로 됐나·충돌이 없나·코드가 최적인가)을 양식대로 남긴다. 승인·변경 요청·병합·저장소 파일 수정은 하지 않는다.
+description: AI 리뷰 절차와 양식. 트랙 A(CI 없이)에서는 승인자가 "PR <번호> 리뷰해줘"처럼 다른 사람의 PR에 AI 리뷰를 남겨 달라고 명시적으로 요청할 때 쓴다. 트랙 B(CI 자동)에서는 ai-review-ci 작업이 이 스킬의 2~4단계를 따른다. Claude Code 내장 /code-review로 리뷰하고, scripts/post_review.py로 줄 코멘트와 요약(명세대로 됐나·충돌이 없나·코드가 최적인가)을 양식대로 남긴다. 승인·변경 요청·병합·저장소 파일 수정은 하지 않는다.
 ---
 
 # AI 리뷰 남기기 (승인자용)
