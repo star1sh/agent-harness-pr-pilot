@@ -22,7 +22,7 @@
 - 시험이 실패하면 시험이 아니라 코드를 고친다. 통과시키려고 시험이나 기준값을 낮추거나 끄지 않고, 차이를 드러낸다. (근거: Anthropic 플레이북 #sd-s4 “If a test fails, fix the code, not the test.”, AI-DLC code-generation.md:75-78 “NEVER relax, lower, or disable a defined target … surface the gap instead.”)
 - 특정 시험 입력에서만 맞는 코드를 쓰지 않고 모든 유효한 입력에서 맞게 구현한다. 시험이 틀렸다고 판단되면 우회하지 말고 알린다. (근거: Anthropic Prompting best practices “Do not hard-code values or create solutions that only work for specific test inputs.”, “if any of the tests are incorrect, please inform me rather than working around them.”)
 - 버그를 고칠 때는 먼저 재현 시험을 만들어 실패를 확인한 뒤 코드를 고친다. (근거: AI-DLC aidlc-quality-agent.md:66 “write a test that reproduces it before fixing”, 플레이북 #sd-s4 “For bug fixes, write the failing test first.”)
-- 합성 자료만 쓴다. 실제 고객 원문과 비밀값을 코드, 모델 입력, 로그, PR에 노출하지 않는다. (팀 규칙. 원문은 익명화·합성을 요구하며 이보다 느슨함: AI-DLC test-strategy-patterns.md:36 “Mask or synthesize PII for test environments”)
+- 합성 자료(실제 자료가 아니라 시험용으로 만든 자료)만 쓴다. 실제 고객 원문과 비밀값을 코드, 모델 입력, 로그, PR에 노출하지 않는다. (팀 규칙. 원문은 익명화·합성을 요구하며 이보다 느슨함: AI-DLC test-strategy-patterns.md:36 “Mask or synthesize PII for test environments”)
 
 ## 기능 연결
 - 기능 연결표에서 다른 담당자의 paths는 고치지 않는다. 필요하면 그 담당자에게 요청한다. CI의 harness 검사가 PR 작성자가 owner가 아닌 기능의 파일 변경을 실패로 막는다. (근거: AI-DLC code-generation.md:540-542 “Under Guard Policy strict, unclaimed changed paths block stage completion”)
