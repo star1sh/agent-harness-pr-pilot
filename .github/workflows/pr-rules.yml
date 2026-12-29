@@ -1,0 +1,27 @@
+name: PR rules
+# 판단이 필요 없는 PR 규칙을 AI 리뷰보다 먼저 코드로 검사한다(GitHub awesome-copilot 리뷰 스킬 “Apply the deterministic checklists … first”).
+# PR 설명을 고쳐도 다시 돌도록 edited를 받는다.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  pr-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: PR template filled, agreement PR linked for shared spec changes, warnings for removed tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}  # read from the environment, never inlined into the script (awslabs/aidlc-workflows pull-request-lint.yml)
+        run: |
+          # the base branch copies decide, so a PR cannot loosen its own check (bootstrap: PR copy while the base has none)
+          git show "$BASE:scripts/check_pr.py" > /tmp/check_pr.py 2>/dev/null || cp scripts/check_pr.py /tmp/check_pr.py
+          git show "$BASE:.github/pull_request_template.md" > /tmp/template.md 2>/dev/null || cp .github/pull_request_template.md /tmp/template.md
+          python3 /tmp/check_pr.py "$BASE" "$HEAD" /tmp/template.md

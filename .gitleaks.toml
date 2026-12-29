@@ -1,0 +1,6 @@
+# Gitleaks configuration: default rules, nothing allowlisted yet.
+# Pattern from awslabs/aidlc-workflows .gitleaks.toml (MIT-0). Add an allowlist only for a reviewed false positive.
+title = "harness gitleaks config"
+
+[extend]
+useDefault = true

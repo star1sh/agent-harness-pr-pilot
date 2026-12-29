@@ -29,6 +29,32 @@ jobs:
           git show "$BASE:scripts/check_submission.py" > /tmp/check.py 2>/dev/null || cp scripts/check_submission.py /tmp/check.py
           # --author: files of a feature owned by someone else fail (AI-DLC code-generation.md:540-542 Guard Policy strict)
           python3 /tmp/check.py range "$BASE" "$HEAD" --author "$AUTHOR"
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # 비밀값 내용 검사. 버전과 체크섬 고정은 awslabs/aidlc-workflows security-scanners.yml(MIT-0)과 같음
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_LINUX_X64_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Gitleaks
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --location --silent --show-error --output "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_LINUX_X64_SHA256}  ${archive}" | sha256sum --check -
+          tar -xzf "$archive" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+      - name: Scan the commits of this PR (values are redacted in the log)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git show "$BASE:.gitleaks.toml" > /tmp/gitleaks.toml 2>/dev/null || cp .gitleaks.toml /tmp/gitleaks.toml
+          gitleaks git --redact --config=/tmp/gitleaks.toml --log-opts="$BASE..$HEAD" .
   scenarios:
     runs-on: ubuntu-latest
     timeout-minutes: 3
