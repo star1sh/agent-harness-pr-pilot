@@ -72,7 +72,7 @@ class Authors(unittest.TestCase):
         self.assertFalse(trusted({"user": "ANA"}, "ana", {"ana"}))
 
 
-def run_check(comments, accounts=frozenset({"bob"}), files="pages.py\n", edited=frozenset()):
+def run_check(comments, accounts=frozenset({"bob"}), files="pages.py\n", edited=frozenset(), bot=""):
     """check_ai_review.main on PR 31 by ana, with gh answering from memory (bodies unescaped, as jq prints them)."""
     comments = [dict(c, id=c.get("id", f"N{i}")) for i, c in enumerate(comments)]
     def gh(*args):
@@ -84,7 +84,8 @@ def run_check(comments, accounts=frozenset({"bob"}), files="pages.py\n", edited=
         if "/pulls/31/files" in args[2]:
             return files
         return "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in comments)
-    with mock.patch.object(check_ai_review, "gh", gh), mock.patch.object(check_ai_review, "team_accounts", lambda: set(accounts)):
+    with mock.patch.object(check_ai_review, "gh", gh), mock.patch.object(check_ai_review, "team_accounts", lambda: set(accounts)), \
+            mock.patch.dict(os.environ, {"AI_REVIEW_BOT": bot}):
         return check_ai_review.main(["31"])
 
 
@@ -102,6 +103,11 @@ class Check(unittest.TestCase):
     def test_summary_edited_by_someone_else_is_ignored(self):
         self.assertEqual(run_check([{"user": "bob", "body": GOOD, "id": "X"}], edited={"X"}), 1)
         self.assertEqual(run_check([{"user": "bob", "body": GOOD, "id": "Y"}, {"user": "bob", "body": GOOD, "id": "X"}], edited={"X"}), 0)
+
+    def test_ci_review_bot_counts_only_when_named(self):
+        self.assertEqual(run_check([{"user": "github-actions[bot]", "body": GOOD}]), 1)
+        self.assertEqual(run_check([{"user": "github-actions[bot]", "body": GOOD}], bot="github-actions[bot]"), 0)
+        self.assertEqual(run_check([{"user": "github-actions[bot]", "body": GOOD}], accounts=set(), bot="github-actions[bot]"), 0)
 
     def test_harness_only_pr_needs_no_ai_review(self):
         self.assertEqual(run_check([], files="AGENTS.md\nscripts/check_ai_review.py\n.github/workflows/check.yml\n"), 0)
@@ -131,7 +137,7 @@ class Check(unittest.TestCase):
 
 
 class Post(unittest.TestCase):
-    def post(self, summary, commit=SHA, findings="[]", me="bob", review_ok=True, summary_ok=True):
+    def post(self, summary, commit=SHA, findings="[]", me="bob", review_ok=True, summary_ok=True, ci=False):
         calls, self.payloads = [], []
         def gh(args, payload=None):
             calls.append(args)
@@ -146,7 +152,8 @@ class Post(unittest.TestCase):
         self.dir = tempfile.mkdtemp()
         open(f"{self.dir}/s.md", "w", encoding="utf-8").write(summary)
         open(f"{self.dir}/f.json", "w", encoding="utf-8").write(findings)
-        with mock.patch.object(post_review, "gh", gh), mock.patch.object(post_review, "team_accounts", lambda: {"bob"}):
+        with mock.patch.object(post_review, "gh", gh), mock.patch.object(post_review, "team_accounts", lambda: {"bob"}), \
+                mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true" if ci else ""}):  # same result on a PC and inside GitHub Actions
             post_review.review("repos/o/r", "31", ["--commit", commit, "--summary", f"{self.dir}/s.md", "--findings", f"{self.dir}/f.json"])
         return calls
 
@@ -166,6 +173,10 @@ class Post(unittest.TestCase):
         for me in ("ana", "eve"):  # the PR author, someone outside components.yaml
             with self.subTest(me=me), self.assertRaises(SystemExit):
                 self.post(GOOD, me=me)
+
+    def test_ci_posting_skips_the_account_check(self):
+        calls = self.post(GOOD, me="ana", ci=True)
+        self.assertNotIn(["api", "user", "--jq", ".login"], calls)
 
     def test_partial_review_is_still_posted(self):
         self.assertEqual(len(self.post(GOOD.replace("리뷰 상태: 완료", "리뷰 상태: 부분 완료(시간 초과)"))), 3)

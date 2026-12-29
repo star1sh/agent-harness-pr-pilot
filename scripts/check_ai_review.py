@@ -5,6 +5,7 @@ Reads the PR and its comments with gh (GH_TOKEN in CI). Exit 0 = ok, 1 = problem
 It checks that the review happened on the latest commit and kept the template, not whether its findings are right.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -56,7 +57,8 @@ def team_accounts(path="components.yaml"):
 
 def trusted(comment, pr_author, accounts):
     user = comment["user"].lower()  # GitHub logins ignore case
-    return user != pr_author.lower() and user in accounts  # the author cannot post the AI review of their own PR
+    bot = os.environ.get("AI_REVIEW_BOT", "").lower()  # option 2: the CI review job posts as this account (github-actions[bot])
+    return user != pr_author.lower() and (user in accounts or (bot != "" and user == bot))  # the author cannot post the AI review of their own PR
 
 
 def edited_by_other(node_id):
@@ -83,7 +85,7 @@ def main(argv):
         out = gh("api", "--paginate", f"{base}/issues/{pr}/comments?per_page=100", "--jq", ".[] | {body, user: .user.login, id: .node_id} | @json")
         comments = [json.loads(s) for s in out.split("\n") if s]  # not splitlines(): U+2028 inside a body is no line break here
         accounts = team_accounts()
-        if not accounts:
+        if not accounts and not os.environ.get("AI_REVIEW_BOT"):
             print("검사하지 못함: components.yaml에 admin·owner 계정이 없음")
             return 2
         summaries = [c for c in comments if c["body"].lstrip().startswith(TITLE) and trusted(c, author, accounts)]

@@ -9,6 +9,7 @@ replies.json:  [{"comment_id", "result": "고침"|"안 고침"|"질문", "what",
 Bodies go to GitHub as JSON on stdin, never through a shell. The review is posted as COMMENT only: it never approves.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -57,8 +58,9 @@ def review(base, pr, argv):
     head, _, author = info.partition("\t")
     if not ok or not head.startswith(commit):
         sys.exit(f"게시하지 않음: 리뷰한 커밋 {commit[:12]}이 PR 최신 커밋 {head[:12]}과 다름(다시 리뷰)")
-    ok, me = gh(["api", "user", "--jq", ".login"])
-    if not ok or not trusted({"user": me}, author, team_accounts()):  # the ai-review check would ignore this summary
+    # in CI (option 2) the review job itself is the required check; on a person's PC the check must be able to count this account
+    ok, me = (True, "") if os.environ.get("GITHUB_ACTIONS") == "true" else gh(["api", "user", "--jq", ".login"])
+    if os.environ.get("GITHUB_ACTIONS") != "true" and (not ok or not trusted({"user": me}, author, team_accounts())):
         sys.exit(f"게시하지 않음: 이 계정({me})의 요약은 ai-review 검사가 세지 않음(PR 작성자이거나 components.yaml의 admin·owner가 아님)")
     # same checks as the ai-review check, except the status: a partial or failed review is still posted and stays red
     bad = [p for p in problems(summary, head) if not p.startswith("리뷰 상태")]
