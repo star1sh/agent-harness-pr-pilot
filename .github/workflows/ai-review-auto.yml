@@ -3,6 +3,8 @@ name: AI review (automatic)
 # 쓰려면 .github/workflows/에 두고 인증 비밀값을 넣는다(직접 실행과 이름이 달라 함께 둬도 겹치지 않음).
 # pull_request_target이라 main에 있는 이 파일·스킬·REVIEW.md·검사기로 돈다. PR 코드는 체크아웃하거나 실행하지 않고 git으로 읽기만 한다
 # (claude-code-action 보안 문서 “Do not check out an untrusted ref into the workspace root before this action.”).
+# 공개 저장소에서는 GitHub 기본 정책이 pull_request_target을 막아 이 워크플로가 시작되지 않는다. 저장소·조직의 Actions 정책에서 허용해야 하고,
+# 비공개·내부 저장소는 해당 없음(docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 # 인증 비밀값은 하나만 둔다: CLAUDE_CODE_OAUTH_TOKEN(Claude 구독, `claude setup-token`) 또는 ANTHROPIC_API_KEY(Claude Console).
 on:
   pull_request_target:

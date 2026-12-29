@@ -2,23 +2,23 @@ name: AI review check
 # 직접 실행: 승인자가 자기 PC의 Claude Code에서 “PR <번호> 리뷰해줘”로 리뷰한다(구독). 이 워크플로는 AI·토큰 없이
 # 그 리뷰가 최신 커밋에 양식대로 올라왔는지만 확인해 상태 ai-review를 남긴다. 쓰려면 .github/workflows/에 둔다(자동 실행과 이름이 달라 함께 둬도 겹치지 않음).
 # 리뷰가 최신 커밋에 대해 양식대로 남았는지만 본다(지적 내용으로 막지 않음). 근거: AI-DLC "hard on the review having happened and soft on its verdict"
-# pull_request_target and issue_comment both run main's copy of this file, so a PR cannot change the check. PR code is never checked out or run.
+# issue_comment runs main's copy of this file, so a PR cannot change the check. PR code is never checked out or run.
+# PR 코멘트가 달리거나 고쳐지거나 지워질 때만 돈다. pull_request_target은 GitHub 기본 정책이 공개 저장소에서 막아 쓰지 않는다
+# (docs.github.com/en/actions/reference/security/securely-using-pull_request_target). 새 커밋에는 그 커밋의 요약이 올라올 때까지 ai-review 결과가 없고, ai-review가 필수 검사면 병합은 그때까지 기다린다.
 on:
   issue_comment:
     types: [created, edited, deleted]
-  pull_request_target:
-    types: [opened, synchronize, reopened]
 permissions:
   contents: read
   pull-requests: read
   statuses: write
 concurrency:  # the last event for a PR decides; an older run cannot overwrite a newer result
-  group: ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: ai-review-${{ github.event.issue.number }}
   cancel-in-progress: true
 jobs:
   # the job is NOT named ai-review: its own check run always passes, so only the status it posts may carry that name
   ai-review-check:
-    if: github.event_name == 'pull_request_target' || github.event.issue.pull_request
+    if: github.event.issue.pull_request
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -30,11 +30,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
-          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.issue.number }}
         run: |
-          # pull_request_target carries the head commit; a comment event has to look it up (retried, so one GitHub error does not leave an old status)
-          HEAD_SHA="$EVENT_HEAD"
+          # a comment event does not carry the head commit: look it up (retried, so one GitHub error does not leave an old status)
+          HEAD_SHA=""
           for i in 1 2 3; do [ -n "$HEAD_SHA" ] && break; HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha) || { HEAD_SHA=""; sleep 5; }; done
           [ -n "$HEAD_SHA" ] || { echo "could not read the PR head commit"; exit 1; }
           set +e

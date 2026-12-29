@@ -13,7 +13,7 @@
 | 검사 스크립트 | `scripts/check_submission.py`(제출 규칙, 담당이 아닌 기능의 파일 변경), `scripts/post_review.py`(리뷰·답변을 양식대로 게시), `scripts/check_ai_review.py`(AI 리뷰가 최신 커밋에 있었는지) |
 | PR 규칙·비밀값 검사 | `scripts/check_pr.py`(PR 양식 칸, 공유 규격 변경 시 맞춘 상대, 지워진 시험 경고), `.gitleaks.toml`(비밀값 검사 설정) |
 | CI | `.github/workflows/check.yml`(viewer·harness·secrets·scenarios), `.github/workflows/pr-rules.yml`(pr-rules) |
-| AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 리뷰용 토큰을 넣기 전이라 꺼 둠) |
+| AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐, PR 코멘트가 달릴 때 돎). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 꺼 둠: 리뷰용 토큰이 없고, 공개 저장소라 GitHub 기본 정책이 막는 pull_request_target을 Actions 정책에서 허용해야 함) |
 | 하네스 자체 시험 | `test_check_ai_review.py`, `test_check_submission.py`, `test_check_pr.py` |
 | 안내·근거 | `GUIDE_AUTHOR.md`(PR 올리는 사람), `GUIDE_REVIEWER.md`(승인자), `SOURCES.md`(규칙별 원문 근거) |
 
@@ -29,7 +29,7 @@
         ▼
 [② GitHub(이 시험 저장소) — GitHub Actions(자동 검사)와 AI 리뷰]
    4. 자동 검사: 뷰어 시험, 제출 규칙(담당이 아닌 기능의 파일 포함), 비밀값, 시험 전부, PR 양식 빈칸
-   5. AI 리뷰: 직접 실행(승인자가 "PR <번호> 리뷰해줘") 또는 자동 실행(PR을 올리면 자동, 이 저장소는 토큰을 넣기 전이라 꺼 둠)
+   5. AI 리뷰: 직접 실행(승인자가 "PR <번호> 리뷰해줘") 또는 자동 실행(PR을 올리면 자동, 이 저장소는 꺼 둠)
             → 🔴🟡🟣 줄 코멘트와 요약(명세대로 됐나·충돌이 없나·코드가 최적인가). 지적 내용으로는 막지 않음
         ▼
 [③ 사람 — 승인자]
@@ -53,7 +53,7 @@
 PR을 올리기 전에, 다른 기능과 연결된 변수·함수·값(공유 규격)이 바뀌었으면 그 기능 담당자에게 알린다(말이나 메신저로). PR 설명의 ‘공유 규격 변경’ 줄에 누구와 무엇을 맞췄는지 적고, 공유 규격 파일이 바뀐 PR은 그 담당자가 승인해야 병합된다(CODEOWNERS).
 
 이 저장소에서:
-- PR과 AI 리뷰는 하네스가 검사할 기능 코드(예제 코드) 변경에만 씁니다. 하네스 파일만 바뀐 PR은 AI 리뷰 확인이 통과시킵니다.
+- PR과 AI 리뷰는 하네스가 검사할 기능 코드(예제 코드) 변경에만 씁니다. 하네스 파일만 바뀐 PR은 PR에 코멘트가 달리면 AI 리뷰 확인이 통과시킵니다.
 - 지금 필수 검사는 viewer·harness·scenarios입니다. secrets·pr-rules·AI 리뷰 확인은 실제 PR에서 동작을 확인한 뒤 필수 검사에 넣습니다.
 
 ## main 보호 설정
