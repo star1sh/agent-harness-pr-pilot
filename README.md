@@ -37,10 +37,8 @@
 - ‘대화 해결 필수’는 끔(지켜보기 중이라 AI 지적이 병합을 막지 않게), GitHub Actions의 PR 승인 허용은 끔
 
 ## 열려 있는 PR
-- #1~#6: 보호 설정 시험
-- #16~#19, #21~#24: 시험용 PR
-
-모두 병합하지 않습니다. 그 밖의 PR은 [열린 PR 목록](https://github.com/star1sh/agent-harness-pr-pilot/pulls)에서 봅니다.
+- #16~#19, #21~#24: 시험용 PR. 병합하지 않습니다.
+ 그 밖의 PR은 [열린 PR 목록](https://github.com/star1sh/agent-harness-pr-pilot/pulls)에서 봅니다.
 
 ## 직접 해 보기
 ```
