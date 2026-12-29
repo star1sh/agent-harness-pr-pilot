@@ -23,10 +23,12 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           # bootstrap only: fall back to the PR copy while the base branch has no checker yet
           git show "$BASE:scripts/check_submission.py" > /tmp/check.py 2>/dev/null || cp scripts/check_submission.py /tmp/check.py
-          python3 /tmp/check.py range "$BASE" "$HEAD"
+          # --author: files of a feature owned by someone else fail (AI-DLC code-generation.md:540-542 Guard Policy strict)
+          python3 /tmp/check.py range "$BASE" "$HEAD" --author "$AUTHOR"
   scenarios:
     runs-on: ubuntu-latest
     timeout-minutes: 3

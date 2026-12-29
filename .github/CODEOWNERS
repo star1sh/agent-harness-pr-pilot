@@ -7,3 +7,11 @@
 
 # 공유 규격 파일: 그 값을 받는 기능(viewer)의 owner
 /contracts/ @star1sh
+# 하네스 파일: 설정 관리자(components.yaml의 admin). 하네스 파일은 설정 관리자가 로컬 시험 뒤 직접 반영한다
+/AGENTS.md @star1sh
+/CLAUDE.md @star1sh
+/REVIEW.md @star1sh
+/components.yaml @star1sh
+/scripts/ @star1sh
+/hooks/ @star1sh
+/.claude/ @star1sh
