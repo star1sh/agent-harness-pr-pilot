@@ -29,14 +29,14 @@ class Template(unittest.TestCase):
 
 
 class Spec(unittest.TestCase):
-    def test_spec_change_needs_an_agreement_pr_link(self):
+    def test_spec_change_names_whom_it_was_agreed_with(self):
         self.assertEqual(len(spec_problems(["contracts/pages.json", "pages.py"], "규격 변경")), 1)
-        self.assertEqual(spec_problems(["contracts/pages.json"], "관련 합의 PR: #12(병합됨)"), [])
-        self.assertEqual(spec_problems(["contracts/pages.json"], "- PR 종류: 합의"), [])
+        self.assertEqual(spec_problems(["contracts/pages.json"], "- 공유 규격 변경: 있음 — @bob과 첫 쪽 번호를 1부터로 맞춤"), [])
         self.assertEqual(spec_problems(["pages.py"], "규격 그대로"), [])
 
-    def test_unfilled_kind_line_is_not_an_agreement_pr(self):
-        self.assertEqual(len(spec_problems(["contracts/pages.json"], "- PR 종류: 구현 / 합의(공유 규격 기록만 변경)")), 1)
+    def test_unfilled_template_line_does_not_count(self):
+        line = [l for l in TEMPLATE.split("\n") if "공유 규격 변경" in l][0]
+        self.assertEqual(len(spec_problems(["contracts/pages.json"], line)), 1)
 
 
 class Tests(unittest.TestCase):

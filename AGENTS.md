@@ -26,8 +26,8 @@
 
 ## 기능 연결
 - 기능 연결표에서 다른 담당자의 paths는 고치지 않는다. 필요하면 그 담당자에게 요청한다. CI의 harness 검사가 PR 작성자가 owner가 아닌 기능의 파일 변경을 실패로 막는다. (근거: AI-DLC code-generation.md:540-542 “Under Guard Policy strict, unclaimed changed paths block stage completion”)
-- 공유 규격(consumers에 적힌, 다른 기능이 받는 값)을 새로 만들거나 형식·의미를 바꿀 때는 구현 전에 합의 PR을 낸다. 받는 쪽이 받은 값의 해석을 바꿀 때도 같다. 합의 PR은 공유 규격의 기록(입력 예시와 기대 동작)만 바꾸고, 받는 쪽 담당자의 승인과 병합을 확인한 뒤 구현한다.
-- 구현 PR에는 연결된 합의 PR 링크를 적고, 구현이 현재 규격과 맞는지 확인한다. 규격을 바꾸지 않는 기능 내부 수정은 합의 PR 없이 제출한다.
+- 공유 규격(consumers에 적힌, 다른 기능이 받는 값)을 새로 만들거나 형식·의미를 바꿀 때는 구현 전에 받는 쪽 담당자와 먼저 맞춘다(말이나 메신저로 충분하다). 받는 쪽이 받은 값의 해석을 바꿀 때도 같다. PR 설명의 ‘공유 규격 변경’ 줄에 누구(@계정)와 무엇을 맞췄는지 적고, 그 PR은 받는 쪽 담당자가 승인해야 병합된다(CODEOWNERS). (근거: GitHub Docs about code owners, AI-DLC contract-design.md:92 “who owns each spec, how breaking changes are agreed, and how additive changes stay safe (consumers ignore unknown fields)”)
+- 규격을 바꾸지 않는 기능 내부 수정은 바로 제출한다.
 
 ## 제출과 재검토
 - 제출 요청이 오면 submit-pr 스킬을 사용한다. 새 신청인지 같은 PR의 수정인지 먼저 구분한다.

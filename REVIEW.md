@@ -8,7 +8,7 @@ AI 리뷰어는 코멘트만 남긴다. 승인과 변경 요청은 하지 않는
 - 다른 기능에 미칠 영향: 공유 규격(contracts/), components.yaml의 consumers, 바뀐 함수·필드를 쓰는 다른 기능의 코드(저장소 전체에서 찾는다) (근거: AI-DLC 저장소 ai-pr-review-common.md:115-116 “Read related definitions, callers, consumers, tests, generated projections, protocols, and documentation”)
 - 버그: 경계값, 예외 처리
 - 시험 완화: 기대값을 낮추거나 시험을 지워 실패를 숨긴 경우(AGENTS.md). 지워지거나 바뀐 시험 줄은 CI의 pr-rules가 먼저 경고하고, 리뷰는 그 변경이 실패를 숨기는지를 본다
-- 규칙 위반: 다른 담당자 경로 수정, 합의 PR 없는 공유 규격 변경. 앞의 것은 CI의 harness가, 합의 PR 링크는 pr-rules가 먼저 막고, 리뷰는 링크한 합의 PR과 구현이 맞는지를 본다
+- 규칙 위반: 다른 담당자 경로 수정, 받는 쪽과 맞추지 않은 공유 규격 변경. 앞의 것은 CI의 harness가, ‘공유 규격 변경’ 줄은 pr-rules가 먼저 확인하고, 리뷰는 적힌 합의 내용과 구현이 맞는지를 본다
 - 보안: 취약점, 비밀값 노출 (근거: Anthropic 플레이북 #sd-s5 “security and vulnerabilities”). 비밀값 내용은 CI의 secrets(gitleaks)가 먼저 잡는다
 - 실행 근거 없는 ‘시험 통과’ 주장 (근거: AI-DLC aidlc-architecture-reviewer-agent.md:43)
 

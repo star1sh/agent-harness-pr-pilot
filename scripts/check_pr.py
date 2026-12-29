@@ -45,13 +45,12 @@ def template_problems(body, template):
 
 
 def spec_problems(files, body):
-    """AGENTS.md: an implementation PR that changes a shared spec links its merged agreement PR."""
-    if not any(f.startswith(SPEC_DIR) for f in files) or re.search(r"PR 종류:\s*합의", body):
+    """AGENTS.md: a PR that changes a shared spec says whom on the receiving side (@account) it was agreed with, and what."""
+    if not any(f.startswith(SPEC_DIR) for f in files):
         return []
-    # shortcut: any PR reference counts as the link; check the referenced PR by hand if this is gamed
-    if re.search(r"#\d+|/pull/\d+", body):
+    if re.search(r"공유 규격 변경\s*:\s*있음[^\n]*@[A-Za-z0-9-]+", body):
         return []
-    return [f"공유 규격({SPEC_DIR})이 바뀌었는데 PR 본문에 합의 PR 링크(#번호)가 없음"]
+    return [f"공유 규격({SPEC_DIR})이 바뀌었는데 PR 설명의 ‘공유 규격 변경’ 줄에 받는 쪽 담당자(@계정)와 맞춘 내용이 없음"]
 
 
 def test_warnings(diff):

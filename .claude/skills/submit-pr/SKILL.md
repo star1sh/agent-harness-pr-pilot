@@ -8,8 +8,7 @@ description: Agent 플랫폼 작업을 GitHub PR로 제출하거나 기존 PR에
 ## 1. 제출 대상 확인
 - AGENTS.md, 작업 ID, 명세 링크, 허용 경로, 기준 저장소를 확인한다. 예시 기본값은 origin/main이다.
 - 허용 경로는 components.yaml(기능 연결표)에 있는 내 기능의 paths다. owner가 빈칸이면 명세에 적힌 경로를 내 기능으로 본다. 다른 담당자의 paths가 바뀌었으면 전송하지 않고 그 담당자에게 요청한다. 어느 기능의 paths에도 없는 경로는 PR 1절 변경 범위에 적는다. AI-DLC 개인 워크플로 파일(.claude/ 아래 하네스 스킬이 아닌 파일, aidlc/, .aidlc-version, .gitignore·.gitattributes의 AI-DLC 표시 구역)은 올리지 않는다.
-- 합의 PR: 공유 규격의 기록(입력 예시와 기대 동작)만 바꾸는 PR은 PR 양식에 합의 PR로 표시하고 받는 쪽 담당자를 리뷰어로 요청해 전송한다. 구현 코드가 섞여 있으면 나눠서 낸다.
-- 구현 PR: 내 기능이 보내거나 받는 공유 규격의 형식·의미가 바뀌었는데 승인·병합된 합의 PR이 없으면 전송하지 않고 합의 PR부터 요청한다.
+- 공유 규격의 형식·의미가 바뀌었으면 받는 쪽 담당자와 맞췄는지 작성자에게 묻는다. 맞췄으면 PR 설명의 ‘공유 규격 변경’ 줄에 누구(@계정)와 무엇을 맞췄는지 적고 그 담당자를 리뷰어로 요청한다. 맞추지 않았으면 전송하지 않고 먼저 맞추라고 알린다.
 - git status --short와 git diff, git diff --cached로 미커밋 파일까지 확인한다. 작업과 무관한 변경은 삭제하지 않고 로컬에 둔다.
 - 원격 URL이 팀 저장소인지 확인한 뒤 git fetch origin을 실행한다. 실패하면 전송하지 않는다.
 - gh pr list로 대상 저장소·base·작업 ID·head가 맞는 열린 PR을 찾는다. 복수 후보나 모호한 대상은 선택하지 않는다.
@@ -27,7 +26,7 @@ description: Agent 플랫폼 작업을 GitHub PR로 제출하거나 기존 PR에
 
 ## 4. 설명과 전송
 - PR 양식은 저장소 루트에서 .github/pull_request_template.md → .github/PULL_REQUEST_TEMPLATE.md → .github/pull_request_template/ 아래 .md 하나 → .github/PULL_REQUEST_TEMPLATE/ 아래 .md 하나 순서로 찾는다. 여러 개면 멈추고 묻는다. (근거: OpenAI openai/skills yeet “Template candidates, in order”, Apache-2.0)
-- 찾은 PR 양식에 맞춰 문제, 선택 이유, 대안, 한계, 영향받는 기능과 담당자, 관련 합의 PR 링크, 예외, 위험도별 질문을 실제 diff에서 작성한다.
+- 찾은 PR 양식에 맞춰 문제, 선택 이유, 대안, 한계, 영향받는 기능과 담당자, 공유 규격 변경과 맞춘 상대, 예외, 위험도별 질문을 실제 diff에서 작성한다.
 - 시험한 SHA, 기대값과 실제값, 미확인 범위, 시스템 평가 ID를 구분한다. 예시 수치를 실측처럼 쓰지 않는다.
 - 승인된 제출 브랜치에만 검사한 커밋을 올린다. 처음이면 gh pr create, 같은 브랜치의 PR이 이미 있으면 새로 만들지 않고 그 PR을 갱신한다. 갱신할 때 제목과 본문을 지금 diff 전체에 맞게 고치고 재검사 결과를 넣는다. 타인의 코멘트를 덮어쓰지 않는다. (근거: 같은 파일 “If a PR already exists, update that PR in place. Do not create another PR”, “Edit the PR title and body so they reflect the actual net change in the diff.”)
 - PR 본문은 실제 줄바꿈이 있는 임시 파일에 써서 --body-file로 넘기고, gh는 GH_PROMPT_DISABLED=1 GIT_TERMINAL_PROMPT=0으로 실행해 입력을 기다리지 않게 한다. (근거: 같은 파일 “Write the PR description to a temp file with real newlines and pass it via `--body-file`”)
