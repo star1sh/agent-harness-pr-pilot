@@ -1,6 +1,6 @@
 # agent-harness-pr-pilot
 
-협업 하네스(PR 제출·리뷰·승인 규칙)를 실제 GitHub에서 시험하는 저장소입니다. 처음이면 PR 올리는 사람은 [GUIDE_AUTHOR.md](GUIDE_AUTHOR.md), 승인하는 사람은 [GUIDE_REVIEWER.md](GUIDE_REVIEWER.md)부터 읽습니다. 코드는 시험하려고 만든 작은 예제 프로그램(쪽 번호를 다루는 pages·viewer)이고, 실제 회사 코드나 고객 자료는 없습니다.
+협업 하네스(PR 제출·리뷰·승인 규칙)를 실제 GitHub에서 시험하는 저장소입니다. 처음이면 작성자는 [작성자 가이드](GUIDE_AUTHOR.md), 승인자는 [승인자 가이드](GUIDE_REVIEWER.md)부터 읽습니다. 코드는 시험하려고 만든 작은 예제 프로그램(쪽 번호를 다루는 pages·viewer)이고, 실제 회사 코드나 고객 자료는 없습니다.
 
 ## 들어 있는 것
 | 무엇 | 파일 |
@@ -15,7 +15,7 @@
 | CI | `.github/workflows/check.yml`(viewer·harness·secrets·scenarios), `.github/workflows/pr-rules.yml`(pr-rules) |
 | AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐, PR 코멘트가 달릴 때 돎). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 꺼 둠: 리뷰용 토큰이 없고, 공개 저장소라 GitHub 기본 정책이 막는 PR 이벤트(pull_request_target)를 Actions 정책에서 허용해야 함) |
 | 하네스 자체 시험 | `test_check_ai_review.py`, `test_check_submission.py`, `test_check_pr.py` |
-| 안내·근거 | [GUIDE_AUTHOR.md](GUIDE_AUTHOR.md)(PR 올리는 사람용 사용 가이드), [GUIDE_REVIEWER.md](GUIDE_REVIEWER.md)(승인하는 사람용 사용 가이드), [SOURCES.md](SOURCES.md)(규칙별 원문 근거) |
+| 안내·근거 | [GUIDE_AUTHOR.md](GUIDE_AUTHOR.md)(작성자 가이드), [GUIDE_REVIEWER.md](GUIDE_REVIEWER.md)(승인자 가이드), [SOURCES.md](SOURCES.md)(규칙별 원문 근거) |
 
 ## 설계 (12/29 기준)
 ```

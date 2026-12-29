@@ -1,6 +1,29 @@
-# PR 승인하는 사람용 사용 가이드
+# 승인자 가이드
 
 다른 사람의 PR을 보고 승인하거나 변경을 요청할 때 순서대로 보는 문서입니다. 승인은 사람만 합니다. AI 리뷰는 판단을 돕는 자료입니다. 규칙마다의 근거는 SOURCES.md에 있습니다.
+
+## 먼저 볼 것 3개와 결정 기준
+1. 병합 상자(Conversation 탭 맨 아래): 필수 검사가 모두 초록인가. 빨강이 있으면 승인하지 않습니다(작성자가 고칠 일).
+2. `[AI 리뷰] 결과` 요약: 1절 명세 표에 ‘안 됨’이 있는가, 4절에 🔴 Important가 몇 건인가.
+3. 🔴 줄 코멘트(Files changed 탭): 하나씩 맞는지 보고 고칠 것 / 받아들임 / 해당 없음을 정합니다. 다시 올라온 PR이면 작성자의 ✅ 답변대로 고쳐졌는지 봅니다.
+
+🟡·🟣 지적, PR 설명 5칸 질문, 시험 변화 줄은 판단이 애매할 때 봅니다.
+
+| 결정 | 기준 |
+|---|---|
+| 변경 요청(반려) | ‘고칠 것’이 하나라도 있음: 맞는 🔴 지적, 명세 표의 ‘안 됨’, 줄어든 시험, 받는 쪽과 맞추지 않은 공유 규격 변경 |
+| 승인 | 필수 검사가 모두 초록이고 ‘고칠 것’이 없음(지적마다 고쳐졌거나, 받아들임·해당 없음 이유가 적힘) |
+| 코멘트 | 질문만 있음 |
+
+## GitHub PR 페이지에서 볼 곳
+| 보고 싶은 것 | 어디서 | 예: 시험 저장소 PR #35 |
+|---|---|---|
+| 검사 결과와 병합이 막힌 이유 | Conversation 탭 맨 아래 병합 상자. 검사 기록(로그)은 Checks 탭 | [PR 페이지](https://github.com/star1sh/agent-harness-pr-pilot/pull/35) · [Checks](https://github.com/star1sh/agent-harness-pr-pilot/pull/35/checks) |
+| AI 리뷰 요약 `[AI 리뷰] 결과`(AI가 쓴 검사 보고서) | Conversation 탭의 코멘트 | [1회째](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#issuecomment-8178082551) · [2회째](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#issuecomment-8178165190) |
+| AI 줄 코멘트와 작성자 답변 | Files changed 탭의 해당 줄 아래 대화 | [🔴 지적](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122550) · [✅ 답변](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083135246) |
+| 내 결정 `승인 검토`(내가 쓰는 결재) | 남기는 곳: Files changed 탭 → Review changes. 남기면 Conversation 탭에 ‘requested changes’ 또는 ‘approved’로 보임 | [변경 요청](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#pullrequestreview-6541532316) · [승인](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#pullrequestreview-6541569853) |
+
+반려에서 승인까지 한 바퀴 전체는 GUIDE_AUTHOR.md의 ‘한 바퀴 예: PR #35’에 있습니다.
 
 ## 처음 한 번 준비
 - 저장소가 직접 실행 방식이면: Claude Code v2.1.333 이상, 팀 저장소를 main으로 받아 둔 폴더, `gh auth login`(내 계정).

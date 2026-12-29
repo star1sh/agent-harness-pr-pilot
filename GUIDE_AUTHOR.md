@@ -1,6 +1,24 @@
-# PR 올리는 사람용 사용 가이드
+# 작성자 가이드
 
 내 기능을 만들어 main에 합칠 때 순서대로 보는 문서입니다. 코드는 내가 직접 고치지 않고 Claude Code(또는 Codex)에게 말로 시킵니다. 규칙 원문은 AGENTS.md, 규칙마다의 근거는 SOURCES.md에 있습니다.
+
+## GitHub PR 페이지에서 볼 곳
+| 보고 싶은 것 | 어디서 | 예: 시험 저장소 PR #35 |
+|---|---|---|
+| 검사 결과와 병합이 막힌 이유 | Conversation 탭 맨 아래 병합 상자. 검사 기록(로그)은 Checks 탭 | [PR 페이지](https://github.com/star1sh/agent-harness-pr-pilot/pull/35) · [Checks](https://github.com/star1sh/agent-harness-pr-pilot/pull/35/checks) |
+| AI 리뷰 요약 `[AI 리뷰] 결과` | Conversation 탭의 코멘트. AI가 쓴 검사 보고서라 병합을 막거나 열지 않음 | [1회째](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#issuecomment-8178082551) · [2회째](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#issuecomment-8178165190) |
+| AI 줄 코멘트(🔴 🟡 🟣) | Files changed 탭의 해당 줄 바로 아래. Conversation 탭에도 묶음으로 보임 | [🔴 빈 목록](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122550) · [🔴 list가 아닌 값](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122559) · [🟡 예외 시험](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122567) |
+| 내 답변(✅ ❌ ❓) | 그 줄 코멘트 대화 안 | [✅ 고침](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083135246) |
+| 승인자 결정 `승인 검토` | Conversation 탭에 ‘requested changes’(반려) 또는 ‘approved’(승인) 표시와 함께 보이는 리뷰. 이것이 병합을 막거나 엶 | [변경 요청](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#pullrequestreview-6541532316) · [승인](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#pullrequestreview-6541569853) |
+
+## 한 바퀴 예: PR #35 (반려 → 수정 → 승인)
+1. 작성자가 PR을 올림 → 자동 검사 5개 통과. AI 리뷰가 아직 없어 ai-review는 ‘Expected’(대기)이고 병합이 막힘
+2. 승인자가 AI 리뷰를 돌림 → 줄 코멘트 3건(🔴 2, 🟡 1)과 요약 1회째 → ai-review 통과
+3. 승인자가 ‘변경 요청’(승인 검토 3번 표: 3건 모두 고칠 것) → PR이 ‘Changes requested’가 되고 병합이 막힘
+4. 작성자가 AI에게 “고칠 것으로 정해진 지적을 고쳐서 다시 올려줘” → 새 커밋, PR 설명 6칸 갱신, 지적마다 ✅ 답변 → 자동 검사는 다시 통과, ai-review는 새 커밋이라 다시 대기
+5. 승인자가 AI 리뷰를 다시 돌림(2회째) → 고쳐진 것 확인, 새 🟡 1건은 요약의 ‘이전 범위 지적’에 → ai-review 통과
+6. 작성자가 PR 설명을 고치고, 승인자가 ‘승인’(새 🟡은 받아들임, 별도 작업으로) → 병합 상자가 초록
+7. 작성자가 병합
 
 ## 처음 한 번 준비
 - 팀 저장소를 내 PC에 받습니다(`git clone`).
@@ -51,7 +69,8 @@ PR 페이지 아래쪽 검사 목록을 봅니다. 모두 초록이면 됩니다
 - 읽는 법: 🔴 Important(병합 전에 고칠 버그), 🟡 Nit(사소한 문제), 🟣 Pre-existing(이 PR 전부터 있던 문제). 각 코멘트에 판정·위치·문제·근거·영향·재현·제안이 한 줄씩 있습니다.
 - 고치는 것은 승인자가 ‘고칠 것’으로 정한 지적만입니다. 승인자의 승인 검토 코멘트 3번 표에 있습니다.
 - “PR #12에서 고칠 것으로 정해진 지적을 고쳐서 다시 올려줘”라고 합니다. AI가 고치고, 지적마다 답변을 답니다: ✅ 고침 / ❌ 안 고침(이유) / ❓ 질문. 답변이 맞는지 내가 확인합니다.
-- 다시 올리면 검사와 AI 리뷰가 다시 돌고, 이전 승인은 사라집니다.
+- 다시 올리면 자동 검사가 다시 돕니다. AI 리뷰는 자동 실행이면 다시 돌고, 직접 실행이면 승인자가 다시 돌릴 때까지 ai-review가 대기입니다. 이전 승인은 사라지고, 변경 요청은 승인자가 다시 볼 때까지 남습니다.
+- AI가 통과할 때까지 혼자 반복하지 않습니다. 한 번 고칠 때마다 내가 “다시 올려줘”라고 시키고 승인자가 다시 봅니다. 같은 PR의 AI 리뷰가 3회째면 다음 수정 전에 접근부터 다시 봅니다.
 
 ## 6. 반려(변경 요청)됐을 때
 - 승인자의 ‘승인 검토’ 코멘트에서 ‘결정: 변경 요청’ 줄과 이유, 3번 표(고칠 것)를 봅니다.
