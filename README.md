@@ -13,7 +13,7 @@
 | 검사 스크립트 | `scripts/check_submission.py`(제출 규칙, 담당이 아닌 기능의 파일 변경), `scripts/post_review.py`(리뷰·답변을 양식대로 게시), `scripts/check_ai_review.py`(AI 리뷰가 최신 커밋에 있었는지) |
 | PR 규칙·비밀값 검사 | `scripts/check_pr.py`(PR 양식 칸, 공유 규격 변경 시 맞춘 상대, 지워진 시험 경고), `.gitleaks.toml`(비밀값 검사 설정) |
 | CI | `.github/workflows/check.yml`(viewer·harness·secrets·scenarios), `.github/workflows/pr-rules.yml`(pr-rules) |
-| AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐, PR 코멘트가 달릴 때 돎). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 꺼 둠: 리뷰용 토큰이 없고, 공개 저장소라 GitHub 기본 정책이 막는 pull_request_target을 Actions 정책에서 허용해야 함) |
+| AI 리뷰 두 가지 실행 방법 | 직접 실행(승인자가 자기 PC에서): `.github/workflows/ai-review-check.yml`(ai-review, 켜짐, PR 코멘트가 달릴 때 돎). 자동 실행(PR을 올리면 GitHub에서): `.github/workflows/ai-review-auto.yml`(ai-review-auto, 꺼 둠: 리뷰용 토큰이 없고, 공개 저장소라 GitHub 기본 정책이 막는 PR 이벤트(pull_request_target)를 Actions 정책에서 허용해야 함) |
 | 하네스 자체 시험 | `test_check_ai_review.py`, `test_check_submission.py`, `test_check_pr.py` |
 | 안내·근거 | `GUIDE_AUTHOR.md`(PR 올리는 사람), `GUIDE_REVIEWER.md`(승인자), `SOURCES.md`(규칙별 원문 근거) |
 
@@ -60,7 +60,7 @@ PR을 올리기 전에, 다른 기능과 연결된 변수·함수·값(공유 �
 - 필수 검사 viewer·harness·scenarios 통과(GitHub Actions가 남긴 결과만 인정), 최신 main 반영
 - 관리자도 우회 금지. 하네스 파일을 반영할 때만 설정 관리자가 잠깐 풀고 다시 켭니다
 - 작성자가 아닌 1명 승인, CODEOWNERS 승인, 새 커밋이 올라오면 이전 승인 무효, 마지막에 push한 사람은 승인할 수 없음
-- ‘대화 해결 필수’는 끔(지켜보기 중이라 AI 지적이 병합을 막지 않게), GitHub Actions의 PR 승인 허용은 끔
+- ‘대화 해결 필수’(PR 코멘트 대화가 모두 해결돼야 병합되는 설정)는 끔: 지켜보기(AI 리뷰를 돌리되 병합은 막지 않는 기간) 중이라 AI 지적이 병합을 막지 않게, GitHub Actions의 PR 승인 허용은 끔
 
 ## 열려 있는 PR
 - #16~#19, #21~#24: 시험용 PR. 병합하지 않습니다.
