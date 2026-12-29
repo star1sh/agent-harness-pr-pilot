@@ -19,27 +19,28 @@ from check_ai_review import TITLE, problems, team_accounts, trusted
 # Markers and meanings are the official Code Review severity table (code-review-pull-requests: 🔴 Important, 🟡 Nit, 🟣 Pre-existing)
 SEVERITIES = {"Important": ("🔴", "병합 전에 고쳐야 할 버그"), "Nit": ("🟡", "사소한 문제"), "Pre-existing": ("🟣", "이번 PR 전부터 있던 버그")}
 RESULTS = {"고침": "✅", "안 고침": "❌", "질문": "❓"}
+TODO = "승인자가 고칠 것 / 받아들임 / 해당 없음 중 결정. ‘고칠 것’이면 작성자가 수정 후 답변(✅ 고침 / ❌ 안 고침 / ❓ 질문)"
 FINDING_FIELDS = (("problem", "문제"), ("evidence", "근거"), ("impact", "영향"), ("repro", "재현"), ("suggestion", "제안"))
 REPLY_FIELDS = (("what", "처리 내용"), ("where", "바뀐 곳"), ("check", "확인"))
 
 
 def finding_body(f):
-    """One line per field, verdict first, so the comment reads at a glance."""
+    """Meaning and what to do first, then one line per field, so the comment reads at a glance."""
     if f.get("severity") not in SEVERITIES:
         raise ValueError(f"등급은 {tuple(SEVERITIES)} 중 하나: {f.get('severity')}")
     mark, meaning = SEVERITIES[f["severity"]]
-    lines = [f"**{mark} [AI 리뷰 · {f['severity']}] {str(f.get('title', '')).strip()}**", f"- **판정**: {meaning}"]
+    lines = [f"**[AI 리뷰] {mark} {meaning}: {str(f.get('title', '')).strip()}**", f"- **할 일**: {TODO}"]
     if f.get("path"):
         lines.append(f"- **위치**: `{f['path']}:{f.get('line', '')}`")
     lines += [f"- **{label}**: {str(f.get(key, '')).strip() or '없음'}" for key, label in FINDING_FIELDS]
-    lines.append("- **처리**(승인자가 고름): 고칠 것 / 받아들임 / 해당 없음")
+    lines.append(f"- **공식 등급**: {f['severity']}")
     return "\n".join(lines)
 
 
 def reply_body(r):
     if r.get("result") not in RESULTS:
         raise ValueError(f"답변 결과는 {tuple(RESULTS)} 중 하나: {r.get('result')}")
-    lines = [f"**{RESULTS[r['result']]} [답변 · {r['result']}]**"]
+    lines = [f"**[답변] {RESULTS[r['result']]} {r['result']}**"]
     lines += [f"- **{label}**: {str(r.get(key, '')).strip() or '없음'}" for key, label in REPLY_FIELDS]
     return "\n".join(lines)
 
@@ -74,7 +75,7 @@ def review(base, pr, argv):
         sys.exit("게시하지 않음: 요약이 양식과 다름 " + "; ".join(bad))
     comments = [{"path": f["path"], "line": int(f["line"]), "side": f.get("side", "RIGHT"), "body": finding_body(f)}
                 for f in findings]
-    note = "AI 리뷰 줄 코멘트입니다. 요약은 이 PR의 ‘[AI 리뷰] 결과’ 코멘트에 있습니다."
+    note = "AI 리뷰 줄 코멘트. 요약은 이 PR의 ‘[AI 리뷰] 결과’ 코멘트."
     posted = 0
     if comments:
         ok, out = gh(["api", "-X", "POST", f"{base}/pulls/{pr}/reviews", "--input", "-"],

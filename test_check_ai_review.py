@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scr
 import check_ai_review  # noqa: E402
 import post_review  # noqa: E402
 from check_ai_review import problems, team_accounts, trusted  # noqa: E402
-from post_review import finding_body, reply_body  # noqa: E402
+from post_review import TODO, finding_body, reply_body  # noqa: E402
 
 SHA = "d71ed899ee4cd4a5dc9b473b30d25e8e4b4023a0"
 GOOD = f"""### [AI 리뷰] 결과
@@ -205,13 +205,13 @@ class Post(unittest.TestCase):
 class Templates(unittest.TestCase):
     def test_finding_always_has_every_field_in_order(self):
         body = finding_body({"path": "pages.py", "line": 12, "severity": "Important", "title": "목차가 깨짐", "problem": "이름 변경", "repro": "toc_title → 오류"})
-        self.assertEqual(body.splitlines(), ["**🔴 [AI 리뷰 · Important] 목차가 깨짐**", "- **판정**: 병합 전에 고쳐야 할 버그",
+        self.assertEqual(body.splitlines(), ["**[AI 리뷰] 🔴 병합 전에 고쳐야 할 버그: 목차가 깨짐**", f"- **할 일**: {TODO}",
                                              "- **위치**: `pages.py:12`", "- **문제**: 이름 변경", "- **근거**: 없음", "- **영향**: 없음",
-                                             "- **재현**: toc_title → 오류", "- **제안**: 없음", "- **처리**(승인자가 고름): 고칠 것 / 받아들임 / 해당 없음"])
+                                             "- **재현**: toc_title → 오류", "- **제안**: 없음", "- **공식 등급**: Important"])
 
     def test_reply_template_and_allowed_results(self):
         self.assertEqual(reply_body({"result": "고침", "what": "별칭 추가", "where": "pages.py:13 (abc1234)", "check": "test_toc 통과"}),
-                         "**✅ [답변 · 고침]**\n- **처리 내용**: 별칭 추가\n- **바뀐 곳**: pages.py:13 (abc1234)\n- **확인**: test_toc 통과")
+                         "**[답변] ✅ 고침**\n- **처리 내용**: 별칭 추가\n- **바뀐 곳**: pages.py:13 (abc1234)\n- **확인**: test_toc 통과")
         with self.assertRaises(ValueError):
             reply_body({"result": "승인"})
         with self.assertRaises(ValueError):
