@@ -38,7 +38,8 @@
 
 ## 열려 있는 PR
 - #16~#19, #21~#24: 시험용 PR. 병합하지 않습니다.
- 그 밖의 PR은 [열린 PR 목록](https://github.com/star1sh/agent-harness-pr-pilot/pulls)에서 봅니다.
+
+그 밖의 PR은 [열린 PR 목록](https://github.com/star1sh/agent-harness-pr-pilot/pulls)에서 봅니다.
 
 ## 직접 해 보기
 ```
