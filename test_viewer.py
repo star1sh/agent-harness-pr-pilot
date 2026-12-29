@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from viewer import open_page, page_label, range_label, total_label
+from viewer import open_page, page_label, range_label, toc_title, total_label
 
 
 class SourceLink(unittest.TestCase):
@@ -49,3 +49,17 @@ class TotalLabel(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     total_label(value)
+
+
+class TocTitle(unittest.TestCase):
+    def test_title(self):
+        self.assertEqual(toc_title([{"index": i} for i in range(12)]), "전체 12쪽")
+
+    def test_empty(self):
+        self.assertEqual(toc_title([]), "쪽 없음")
+
+    def test_invalid(self):
+        for value in ("abc", {"index": 0}, None):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    toc_title(value)
