@@ -300,6 +300,17 @@ class Carry(unittest.TestCase):
         self.assertIn("1. `pages.py:3` 🔴 번호가 1 밀림", twice)
         self.assertIn("필수 검사(이어 쓴 시점): viewer ✅ 통과", twice)
 
+    def test_carry_rewrites_the_result_first_layout_too(self):
+        new = "e" * 40
+        body = GOOD.replace(f"| 리뷰한 커밋 | {SHA[:7]} |", f"| 리뷰한 커밋 | {SHA} |") + (
+            "- **필수 검사(리뷰 시점): 1개 실패**\n  - viewer ❌ 실패\n- **main과 병합 충돌: 없음**\n  - mergeable=MERGEABLE\n\n다음 줄\n")
+        once = carry_summary(body, SHA, new, "viewer ✅ 통과", "MERGEABLE")
+        self.assertEqual(problems(once, new), [])
+        self.assertIn("- **필수 검사(이어 쓴 시점): 모두 통과**\n  - viewer ✅ 통과\n  - ai-review는 이 요약이 올라가면 확인됨\n", once)
+        self.assertIn(f"- **main과 병합 충돌: 없음**\n  - mergeable=MERGEABLE\n  - 최신 main을 반영한 커밋 {new[:7]}에 이어 씀", once)
+        self.assertNotIn("viewer ❌ 실패", once)
+        self.assertIn("\n\n다음 줄\n", once)  # lines after the block stay
+
 
 if __name__ == "__main__":
     unittest.main()
