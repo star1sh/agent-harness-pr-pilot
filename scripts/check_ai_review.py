@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 TITLE = "### [AI 리뷰] 결과"
-SECTIONS = ["리뷰 상태:", "**절차 확인**", "**1. 명세대로 됐나**", "**2. 충돌이 없나**",
-            "**3. 코드가 최적인가**", "**4. AI 지적**"]
+# headings were questions before 12/30 (‘1. 명세대로 됐나’): summaries already posted with them still count
+SECTIONS = [("리뷰 상태:",), ("**절차 확인**",), ("**1. 명세 충족 여부**", "**1. 명세대로 됐나**"), ("**2. 충돌 여부**", "**2. 충돌이 없나**"),
+            ("**3. 코드 최적성**", "**3. 코드가 최적인가**"), ("**4. AI 지적**",)]
 
 
 # Harness files are changed by the settings admin and checked by local tests and CODEOWNERS, not by the AI review (user decision 12/29).
@@ -28,7 +29,7 @@ def harness_only(files):
 
 def structure(body):
     """Template parts the summary must have, whatever the review found."""
-    found = [f"양식 칸 없음: {s}" for s in SECTIONS if s not in body]
+    found = [f"양식 칸 없음: {s[0]}" for s in SECTIONS if not any(a in body for a in s)]
     if not re.search(r"리뷰한 커밋[^0-9a-f]{0,12}[0-9a-f]{7,40}", body):
         found.append("리뷰한 커밋이 적혀 있지 않음")
     return found
@@ -42,8 +43,8 @@ def problems(body, head_sha):
         found.append(f"리뷰한 커밋 {m.group(1)[:12]}이 PR 최신 커밋 {head_sha[:12]}과 다름: 다시 리뷰 필요")
     if not re.search(r"^리뷰 상태:\s*완료\s*$", body, re.M):
         found.append("리뷰 상태가 ‘완료’가 아님")
-    # the old layout (‘| 게시 직전 PR 커밋 | 같음 |’) or the result-first one (‘| ✅ 같음 | **게시 직전 PR 커밋**…’)
-    if not re.search(r"게시 직전 PR 커밋\s*\|\s*같음\s*\||\|\s*✅ 같음\s*\|\s*\*\*게시 직전 PR 커밋\*\*", body):
+    # the old layout (‘| 게시 직전 PR 커밋 | 같음 |’) or the result-first one (‘| ✅ 확인 | **게시 직전 PR 커밋**…’, ‘✅ 같음’ until 12/30 PM)
+    if not re.search(r"게시 직전 PR 커밋\s*\|\s*같음\s*\||\|\s*✅ (?:확인|같음)\s*\|\s*\*\*게시 직전 PR 커밋\*\*", body):
         found.append("게시 직전 PR 커밋이 ‘같음’으로 확인되지 않음: 다시 리뷰 필요")
     return found
 

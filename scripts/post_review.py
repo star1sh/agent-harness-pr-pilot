@@ -37,9 +37,9 @@ def glue(text):
 
 
 def glue_results(summary):
-    """The spec table's result column (header ‘코드 확인’, cells like ‘✅ 충족’) stays on one line. Applying it twice changes nothing."""
+    """Result columns (cells that start with a mark, like ‘✅ 충족’ or ‘🔴 Important’) stay on one line. Applying it twice changes nothing."""
     summary = summary.replace("| 코드 확인 |", f"| {glue('코드 확인')} |").replace("| 결과 | 절차 |", f"| {glue('결과')} | 절차 |")
-    return re.sub(r"^\| ([✅❌❓] [^|\n]{1,12}?) \|", lambda m: f"| {glue(m.group(1))} |", summary, flags=re.M)
+    return re.sub(r"^\| ([✅❌❓⏳💡🔴🟡🟣] [^|\n]{1,12}?) \|", lambda m: f"| {glue(m.group(1))} |", summary, flags=re.M)
 
 
 FINDING_FIELDS = (("problem", "문제"), ("evidence", "근거"), ("impact", "영향"), ("repro", "재현"), ("suggestion", "제안"))
@@ -187,19 +187,22 @@ def risky_main_changes(old, new, base_ref, feature_map):
             if f.startswith("contracts/") or owners(f) & near or not (owners(f) or f.startswith(HARNESS) or f.endswith(".md"))]
 
 
-def carry_summary(body, old, new, checks, mergeable):
-    """The last summary moved to a new commit whose PR change is the same as at the reviewed commit. Findings stay as they were."""
+def carry_summary(body, old, new, names, mergeable):
+    """The last summary moved to a new commit whose PR change is the same as at the reviewed commit. Findings stay as they were.
+    names: the required checks, all passed at the new commit (carry's precondition)."""
     body = body.replace(WJ, "").replace(NBSP, " ")  # read it plain; review() glues the result cells again when posting
-    seen = re.search(r"^\| (?:✅ )?이어 씀 \| (?:\*\*이어 쓴 요약\*\*<br>)?AI가 실제로 본 커밋 ([0-9a-f]{7,40})", body, re.M)
+    checks = " · ".join(f"{n} ✅ 통과" for n in names)
+    carried = r"^\| (?:✅ )?(?:이어 씀|확인) \| (?:\*\*이어 쓴 요약\*\*<br>)?AI가 실제로 본 커밋 "  # ‘✅ 이어 씀’ until 12/30 PM
+    seen = re.search(carried + r"([0-9a-f]{7,40})", body, re.M)
     first = seen.group(1) if seen else old
     why = f"AI가 실제로 본 커밋 {first}. 그 뒤 main만 반영돼 PR 자체 변경이 같아 다시 리뷰하지 않음"
     note = f"이어 씀: 아래 지적은 커밋 {first[:7]}의 AI 리뷰 결과 그대로(그 뒤 main만 반영돼 PR 자체 변경 같음)"
     # reviewed commit, checks commit, spec link, scope. Not \b: a Korean particle right after the hash (‘…과’) is a word letter too
     text = re.sub(rf"(?<![0-9a-f]){old}[0-9a-f]*(?![0-9a-f])", lambda m: new, body)
-    text = re.sub(r"^(\| (?:✅ )?이어 씀 \||이어 씀: ).*\n", "", text, flags=re.M)  # a summary carried before
+    text = re.sub(rf"^(?:{carried[1:]}|이어 씀: ).*\n", "", text, flags=re.M)  # a summary carried before
     if "| 결과 | 절차 |\n|---|---|\n" in text:  # the result-first steps table (12/30)
-        text = text.replace("| 결과 | 절차 |\n|---|---|\n", f"| 결과 | 절차 |\n|---|---|\n| ✅ 이어 씀 | **이어 쓴 요약**<br>{why} |\n", 1)
-        text = re.sub(r"^(\| ✅ 완료 \| \*\*AI 리뷰 실행\*\*<br>)(?:커밋 [0-9a-f]{7}에서 돌린 결과\(이번엔 다시 돌리지 않음\)\. )?",
+        text = text.replace("| 결과 | 절차 |\n|---|---|\n", f"| 결과 | 절차 |\n|---|---|\n| ✅ 확인 | **이어 쓴 요약**<br>{why} |\n", 1)
+        text = re.sub(r"^(\| ✅ (?:확인|완료) \| \*\*AI 리뷰 실행\*\*<br>)(?:커밋 [0-9a-f]{7}에서 돌린 결과\(이번엔 다시 돌리지 않음\)\. )?",
                       lambda m: f"{m.group(1)}커밋 {first[:7]}에서 돌린 결과(이번엔 다시 돌리지 않음). ", text, flags=re.M)
     else:
         text = re.sub(r"^(\| 리뷰한 커밋 \|.*)$", lambda m: f"{m.group(1)}\n| 이어 씀 | {why} |", text, count=1, flags=re.M)
@@ -214,6 +217,15 @@ def carry_summary(body, old, new, checks, mergeable):
                   f"  - {checks}\n  - ai-review는 이 요약이 올라가면 확인됨", text, flags=re.M)
     text = re.sub(r"^- \*\*main과 병합 충돌:.*\*\*.*(?:\n  - .*)*$", lambda m: f"- **main과 병합 충돌: 없음**\n  - mergeable={mergeable}\n"
                   f"  - 최신 main을 반영한 커밋 {new[:7]}에 이어 씀. PR 자체 변경은 커밋 {first[:7]}와 같음", text, flags=re.M)
+    # every result in a table (12/30 PM): each listed check passed except ai-review, which runs after this summary; missing checks are added
+    def checks_table(m):
+        rows = re.sub(r"^\| [^|\n]* \| (\*\*(?!ai-review)[^*\n]+\*\*)", r"| ✅ 통과 | \1", m.group(2), flags=re.M)
+        listed = set(re.findall(r"^\| [^|\n]* \| \*\*([^*\n]+)\*\*", rows, re.M))
+        return m.group(1) + rows + "".join(f"| ✅ 통과 | **{n}** |\n" for n in names if n not in listed)
+    text = re.sub(r"^(\| 결과 \| 필수 검사 \|\n\|---\|---\|\n)((?:\|.*\n)*)", checks_table, text, count=1, flags=re.M)
+    text = re.sub(r"^\*\*필수 검사\((?:리뷰|이어 쓴) 시점\)\*\*:.*$", "**필수 검사(이어 쓴 시점)**: ✅ 모두 통과", text, flags=re.M)
+    text = re.sub(r"^\| [^|\n]* \| \*\*main과 병합 충돌\*\*.*$", lambda m: f"| ✅ 없음 | **main과 병합 충돌**<br>mergeable={mergeable}<br>"
+                  f"최신 main을 반영한 커밋 {new[:7]}에 이어 씀. PR 자체 변경은 커밋 {first[:7]}와 같음 |", text, flags=re.M)
     return re.sub(r"^(\*\*4\. AI 지적\*\*.*)$", lambda m: f"{m.group(1)}\n{note}", text, count=1, flags=re.M)
 
 
@@ -263,7 +275,7 @@ def carry(base, pr, argv):
             latest[name] = (int(rid), status, conclusion)
     if not latest or any(s != "completed" or c != "success" for _, s, c in latest.values()):
         sys.exit("이어 쓰지 않음: 새 커밋의 자동 검사가 끝나지 않았거나 실패함. 끝난 뒤 다시 실행")
-    body = carry_summary(last, old, head, " · ".join(f"{n} ✅ 통과" for n in sorted(latest)), "MERGEABLE")
+    body = carry_summary(last, old, head, sorted(latest), "MERGEABLE")
     with tempfile.TemporaryDirectory() as d:  # posted through review(): same commit, account and template checks
         open(f"{d}/s.md", "w", encoding="utf-8").write(body)
         open(f"{d}/f.json", "w", encoding="utf-8").write("[]")
