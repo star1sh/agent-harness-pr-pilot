@@ -218,6 +218,7 @@ AI 리뷰 지적은 Claude Code 공식 Code Review 등급 3가지로 분류. 팀
 - 승인자의 ‘승인 검토’에서 ‘결정: 변경 요청’ 줄과 이유, 3번 표(고칠 것) 확인
 - 고칠 내용이 불분명하면 그 코멘트에 질문으로 답변
 - 수정 후 5번 절차로 재제출 → 승인자 재검토
+- 반복 횟수 제한은 없음. 같은 PR의 AI 리뷰가 3회째면 다음 수정 전에 승인자와 접근 재검토(AI 리뷰 요약에도 ‘리뷰 3회째’ 안내가 붙음)
 
 ## 7. 승인 후
 
@@ -249,13 +250,17 @@ AI 리뷰 지적은 Claude Code 공식 Code Review 등급 3가지로 분류. 팀
   - 조치: 그 값 삭제와 키 교체. 커밋 이력에 남았으면 설정 관리자에게 알림
 - `At least 1 approving review is required`
   - 뜻: 승인 없음
-  - 조치: 승인자에게 리뷰 요청
+  - 조치: PR 화면 오른쪽 ‘Reviewers’에서 승인자를 지정해 리뷰 요청. 그 아래 ‘Suggestions’에 이름이 떠 있는 것은 GitHub의 추천일 뿐 요청이 아님
 - `Waiting on code owner review from …`
   - 뜻: 공유 규격 파일의 받는 쪽 담당자 승인 대기
   - 조치: 그 담당자와 조율 여부 확인 후 승인 요청
 - `Changes requested`
   - 뜻: 승인자의 변경 요청
   - 조치: 6번 참고
+- `This branch is out-of-date with the base branch`
+  - 뜻: PR을 연 뒤 main에 다른 병합이 들어옴. 최신 main을 반영해야 병합 가능(브랜치 보호의 ‘최신 main 반영 필수’)
+  - 조치: 작성자가 PR 화면의 ‘Update branch’로 반영. 충돌이 있으면 AI에게 최신 main 반영과 충돌 해결을 지시한 뒤 재제출. 새 커밋이 생기므로 자동 검사가 다시 돌고, ai-review는 재리뷰 전까지 결과 없음 → 승인자에게 “PR <번호> 리뷰해줘” 요청 → 승인
+  - 순서: 최신 main 반영 → 재리뷰 → 승인. 승인 뒤에 반영하면 승인을 다시 받아야 함. 승인자가 ‘Update branch’를 누르면 그 사람이 마지막으로 push한 사람이 되어 승인 불가
 - `New changes require approval from someone other than the last pusher`
   - 뜻: 마지막으로 올린 사람이 아닌 사람의 승인 필요
   - 조치: 다른 사람에게 승인 요청
