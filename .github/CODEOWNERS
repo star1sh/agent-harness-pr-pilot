@@ -13,5 +13,7 @@
 /REVIEW.md @star1sh
 /components.yaml @star1sh
 /scripts/ @star1sh
+/test_check_*.py @star1sh
+/.gitleaks.toml @star1sh
 /hooks/ @star1sh
 /.claude/ @star1sh

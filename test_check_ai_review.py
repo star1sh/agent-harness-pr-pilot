@@ -149,6 +149,7 @@ class Check(unittest.TestCase):
 
     def test_harness_only_pr_needs_no_ai_review(self):
         self.assertEqual(run_check([], files="AGENTS.md\nscripts/check_ai_review.py\n.github/workflows/check.yml\n"), 0)
+        self.assertEqual(run_check([], files="scripts/check_pr.py\ntests/test_check_pr.py\n.gitleaks.toml\n"), 0)
         self.assertEqual(run_check([], files="AGENTS.md\npages.py\n"), 1)   # a feature file is in it: review needed
         self.assertEqual(run_check([], files="src/README.md\n"), 1)           # only the root README counts as harness
 
