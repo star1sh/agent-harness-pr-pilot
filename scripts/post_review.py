@@ -3,18 +3,24 @@
 usage:
   python3 scripts/post_review.py review <pr> --commit <sha> --summary <summary.md> --findings <findings.json> [--repo owner/name]
   python3 scripts/post_review.py reply <pr> --replies <replies.json> [--repo owner/name]
+  python3 scripts/post_review.py carry <pr> [--repo owner/name]
 findings.json: [{"path", "line", "side": "RIGHT"|"LEFT", "severity": "Important"|"Nit"|"Pre-existing",
                  "title", "problem", "evidence", "impact", "repro", "suggestion"}]
 replies.json:  [{"comment_id", "result": "수정 완료"|"수정 안 함"|"질문", "what", "where", "check"}]
+carry: when only the base branch was merged into the PR since the last summary (same patch-id of the PR's own change) and it did not
+       touch what the PR depends on (contracts/, the PR's features or features it takes values from, unowned code),
+       post that summary again for the new commit instead of reviewing again.
 Bodies go to GitHub as JSON on stdin, never through a shell. The review is posted as COMMENT only: it never approves.
 """
+import fnmatch
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 
-from check_ai_review import TITLE, problems, team_accounts, trusted
+from check_ai_review import HARNESS, TITLE, edited_by_other, problems, team_accounts, trusted
 
 # Markers and meanings are the official Code Review severity table (code-review-pull-requests: 🔴 Important, 🟡 Nit, 🟣 Pre-existing)
 SEVERITIES = {"Important": ("🔴", "병합 전에 고쳐야 할 버그"), "Nit": ("🟡", "사소한 문제"), "Pre-existing": ("🟣", "이번 PR 전부터 있던 버그")}
@@ -114,10 +120,134 @@ def reply(base, pr, argv):
         sys.exit(f"실패한 답변 {len(failed)}건만 {path}에 저장함. 다시 실행할 때 --replies {path}")
 
 
+def same_change(old, new, base_ref):
+    """True when the PR's own change is the same at both commits, e.g. only the base branch was merged in since the last review:
+    each commit's diff from its merge base has the same patch-id."""
+    def git(*args, data=None):
+        return subprocess.run(["git", *args], input=data, capture_output=True, check=True).stdout
+    try:
+        ids = [git("patch-id", "--stable", data=git("diff", git("merge-base", base_ref, sha).decode().strip(), sha)).decode().split(" ")[0]
+               for sha in (old, new)]
+    except subprocess.CalledProcessError:  # a commit that is gone (force-pushed) or was not fetched: review again
+        return False
+    return bool(ids[0]) and ids[0] == ids[1]
+
+
+def last_reviewed(summaries, head):
+    """The newest summary whose reviewed commit is still in the PR's history (a force push can drop it): (body, commit) or None."""
+    for c in reversed(summaries):
+        m = re.search(r"리뷰한 커밋[^0-9a-f]{0,12}([0-9a-f]{7,40})", c["body"])
+        if m and subprocess.run(["git", "merge-base", "--is-ancestor", m.group(1), head], capture_output=True).returncode == 0:
+            return c["body"], m.group(1)
+    return None
+
+
+def features(feature_map):
+    """{feature: (path patterns, features that take its values)} from components.yaml, read line by line like check_submission."""
+    found, name = {}, None
+    for line in feature_map.splitlines():
+        if re.match(r"[A-Za-z0-9_-]+:", line):  # a top-level key ends the feature list
+            name = None
+        elif m := re.match(r"  ([A-Za-z0-9_-]+):\s*$", line):
+            name = m.group(1)
+            found[name] = ([], set())
+        elif name and (m := re.match(r"\s+paths:\s*\[(.*)\]", line)):
+            found[name][0].extend(re.findall(r"""["']([^"']+)["']""", m.group(1)))
+        elif name and (m := re.match(r"\s+consumers:\s*\{(.*)\}", line)):
+            found[name][1].update(t.strip() for group in re.findall(r"\[([^\]]*)\]", m.group(1)) for t in group.split(",") if t.strip())
+    return found
+
+
+def risky_main_changes(old, new, base_ref, feature_map):
+    """Files the base branch changed since the review that the PR may depend on: shared specs (contracts/), the PR's own features,
+    features it takes values from (components.yaml consumers), or code no feature owns. Harness files and docs do not count."""
+    def git(*args):
+        return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.splitlines()
+    since = [git("merge-base", base_ref, c)[0] for c in (old, new)]
+    feats = features(feature_map)
+    def owners(path):
+        return {n for n, (patterns, _) in feats.items() if any(fnmatch.fnmatch(path, p) for p in patterns)}
+    own = set().union(*(owners(f) for f in git("diff", "--name-only", since[1], new)))
+    near = own | {n for n, (_, takers) in feats.items() if takers & own}
+    return [f for f in git("diff", "--name-only", since[0], since[1])
+            if f.startswith("contracts/") or owners(f) & near or not (owners(f) or f.startswith(HARNESS) or f.endswith(".md"))]
+
+
+def carry_summary(body, old, new, checks, mergeable):
+    """The last summary moved to a new commit whose PR change is the same as at the reviewed commit. Findings stay as they were."""
+    seen = re.search(r"^\| 이어 씀 \| AI가 실제로 본 커밋 ([0-9a-f]{7,40})", body, re.M)
+    first = seen.group(1) if seen else old
+    row = f"| 이어 씀 | AI가 실제로 본 커밋 {first}. 그 뒤 main만 반영돼 PR 자체 변경이 같아 다시 리뷰하지 않음 |"
+    note = f"이어 씀: 아래 지적은 커밋 {first[:7]}의 AI 리뷰 결과 그대로(그 뒤 main만 반영돼 PR 자체 변경 같음)"
+    text = re.sub(rf"\b{old}[0-9a-f]*\b", lambda m: new, body)  # reviewed commit, checks commit, spec link, scope
+    text = re.sub(r"^(\| 이어 씀 \||이어 씀: ).*\n", "", text, flags=re.M)  # a summary carried before
+    text = re.sub(r"^(\| 리뷰한 커밋 \|.*)$", lambda m: f"{m.group(1)}\n{row}", text, count=1, flags=re.M)
+    text = re.sub(r"^\| 내장 /code-review \|.*$", lambda m: f"| 내장 /code-review | 완료(커밋 {first[:7]}에서, 이번엔 다시 돌리지 않음) |",
+                  text, flags=re.M)
+    text = re.sub(r"^필수 검사\((?:리뷰|이어 쓴) 시점\):.*$",
+                  lambda m: f"필수 검사(이어 쓴 시점): {checks} (ai-review는 이 요약이 올라가면 확인됨)", text, flags=re.M)
+    text = re.sub(r"^- main과 병합 충돌:.*$", lambda m: f"- main과 병합 충돌: 없음 (mergeable={mergeable}). 최신 main을 반영한 커밋 "
+                  f"{new[:7]}에 이어 씀. PR 자체 변경은 커밋 {first[:7]}와 같음", text, flags=re.M)
+    return re.sub(r"^(\*\*4\. AI 지적\*\*.*)$", lambda m: f"{m.group(1)}\n{note}", text, count=1, flags=re.M)
+
+
+def carry(base, pr, argv):
+    """Re-review after only the base branch was merged in: post the newest summary again for the new commit instead of reviewing again."""
+    ok, info = gh(["api", f"{base}/pulls/{pr}", "--jq", "[.head.sha, .user.login, .base.ref, (.mergeable | tostring)] | @tsv"])
+    if not ok:
+        sys.exit("이어 쓰지 않음: PR을 읽지 못함 " + info[-200:])
+    head, author, branch, mergeable = info.split("\t")
+    ok, out = gh(["api", "--paginate", f"{base}/issues/{pr}/comments?per_page=100", "--jq", ".[] | {body, user: .user.login, id: .node_id} | @json"])
+    accounts = team_accounts()
+    # summaries the ai-review check would count (the team's, not edited by someone else); the newest one still in the PR history is carried
+    summaries = [c for c in (json.loads(s) for s in out.split("\n") if s)
+                 if c["body"].lstrip().startswith(TITLE) and trusted(c, author, accounts)] if ok else []
+    try:
+        summaries = [c for c in summaries if not edited_by_other(c["id"])]
+    except subprocess.CalledProcessError:
+        sys.exit("이어 쓰지 않음: GitHub 조회 오류")
+    if subprocess.run(["git", "fetch", "-q", "origin", branch, f"pull/{pr}/head"], capture_output=True).returncode != 0:
+        sys.exit("평소대로 리뷰: 커밋을 가져오지 못함")
+    found = last_reviewed(summaries, head)
+    if not found:
+        sys.exit("평소대로 리뷰: 지금 PR 기록에 있는 커밋의 AI 리뷰 요약이 없음")
+    last, old = found
+    if head.startswith(old):
+        sys.exit("이어 쓰지 않음: 최신 커밋의 요약이 이미 있음")
+    if mergeable != "true":
+        sys.exit(f"평소대로 리뷰: main과 병합할 수 있는지 확인되지 않음(mergeable={mergeable})")
+    if not same_change(old, head, f"origin/{branch}"):
+        sys.exit("평소대로 리뷰: PR 자체 변경이 지난 리뷰 때와 다르거나 비교하지 못함")
+    try:
+        feature_map = open("components.yaml", encoding="utf-8").read()
+    except OSError:
+        feature_map = ""  # no feature map: every code change counts as one the PR may depend on
+    try:
+        risky = risky_main_changes(old, head, f"origin/{branch}", feature_map)
+    except subprocess.CalledProcessError:
+        risky = ["(비교하지 못함)"]
+    if risky:
+        sys.exit("평소대로 리뷰: 지난 리뷰 뒤 main이 이 PR과 관련된 곳을 바꿈 " + ", ".join(risky[:5]))
+    ok, out = gh(["api", f"{base}/commits/{head}/check-runs?per_page=100", "--jq",
+                  '.check_runs[] | [.id, .name, .status, (.conclusion // "")] | @tsv'])
+    latest = {}  # a check that ran again counts by its last run
+    for run in filter(None, out.split("\n") if ok else []):
+        rid, name, status, conclusion = run.split("\t")
+        if int(rid) > latest.get(name, (0,))[0]:
+            latest[name] = (int(rid), status, conclusion)
+    if not latest or any(s != "completed" or c != "success" for _, s, c in latest.values()):
+        sys.exit("이어 쓰지 않음: 새 커밋의 자동 검사가 끝나지 않았거나 실패함. 끝난 뒤 다시 실행")
+    body = carry_summary(last, old, head, " · ".join(f"{n} ✅ 통과" for n in sorted(latest)), "MERGEABLE")
+    with tempfile.TemporaryDirectory() as d:  # posted through review(): same commit, account and template checks
+        open(f"{d}/s.md", "w", encoding="utf-8").write(body)
+        open(f"{d}/f.json", "w", encoding="utf-8").write("[]")
+        review(base, pr, ["--commit", head, "--summary", f"{d}/s.md", "--findings", f"{d}/f.json"])
+
+
 def main(argv):
     action, pr = argv[0], argv[1]
     base = f"repos/{opt(argv, '--repo')}" if "--repo" in argv else "repos/{owner}/{repo}"
-    {"review": review, "reply": reply}[action](base, pr, argv)
+    {"review": review, "reply": reply, "carry": carry}[action](base, pr, argv)
 
 
 if __name__ == "__main__":
