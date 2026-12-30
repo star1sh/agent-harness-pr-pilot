@@ -63,7 +63,7 @@
 - **하는 일**: 바뀌기 전 코드에선 통과하고 PR 코드에선 실패하는 시험을 찾아, 거짓 경보를 거른 뒤 작성자에게 “이 동작이 바뀌었는데 의도한 변경인가?” 질문
 - **쓰는 때**: 위험이 큰 PR, 병합 전. 넣는다면 ② AI 리뷰와 같은 시점
 - **예**: PR 설명은 ‘정렬 개선’인데 6개를 요청하면 main은 6개, PR은 5개를 돌려줌 → 작성자에게 질문
-- **지금 상태**: 보류(12/24). 시범에서 JIT만 잡은 결함 없음(문제 있는 변경 6건을 AI 리뷰도 모두 잡음), 비용은 AI 리뷰의 약 1.6배. 시범은 논문과 다른 방식이었으므로 다시 볼 때는 논문 방식으로
+- **지금 상태**: 만들어 두었지만 꺼 둠(12/24 보류). 시범에서 JIT만 잡은 결함 없음(문제 있는 변경 6건을 AI 리뷰도 모두 잡음), 비용은 AI 리뷰의 약 1.6배. 시범은 논문과 다른 방식이었으므로 다시 볼 때는 논문 방식으로
 - **ACH와의 차이**: JIT는 이번 PR의 버그를 찾고 시험을 버림. ACH는 앞으로의 변경을 지킬 시험을 보태고 저장소에 남김
 - **근거**: Meta “Just-in-Time Catching Test Generation at Meta”(arXiv 2601.22832)
 
@@ -120,7 +120,7 @@ AI 리뷰 지적은 Claude Code 공식 Code Review 등급 3가지로 분류. 팀
 
 공통
 
-- 보안 문제와 REVIEW.md 규칙 위반은 🟡·🟣여도 숨기지 않고 표시
+- 보안 문제와 REVIEW.md 규칙 위반은 사소한 문제(Nit)나 이번 PR 전부터 있던 버그(Pre-existing)여도 숨기지 않고 표시
 - 근거: Claude Code 문서 ‘Severity levels’(code-review-local), 표시 3가지(code-review-pull-requests)
 
 ## 작성자 답변 표시
@@ -140,7 +140,7 @@ AI 리뷰 지적은 Claude Code 공식 Code Review 등급 3가지로 분류. 팀
 - **AI 리뷰 요약 `[AI 리뷰] 결과`**: Conversation 탭의 코멘트. AI가 쓴 검사 보고서이며 병합을 막거나 열지 않음
   - 예: [1회째](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#issuecomment-8178082551) · [2회째](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#issuecomment-8178165190)
 - **AI 줄 코멘트**: Files changed 탭의 해당 줄 바로 아래(지적 하나에 코멘트 하나). Conversation 탭에도 묶음으로 표시
-  - 예: [🔴 예](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122550) · [🟡 예](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122567)
+  - 예: [병합 전에 고쳐야 할 버그(🔴 Important)](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122550) · [사소한 문제(🟡 Nit)](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083122567)
 - **지적마다 남기는 내 답변**: 그 줄 코멘트 대화 안
   - 예: [✅ 수정 완료 예](https://github.com/star1sh/agent-harness-pr-pilot/pull/35#discussion_r5083135246)
 - **승인자 결정 `승인 검토`**: Conversation 탭에 ‘requested changes’(반려) 또는 ‘approved’(승인) 표시와 함께 보이는 리뷰. 병합을 막거나 여는 것은 이것
@@ -149,11 +149,11 @@ AI 리뷰 지적은 Claude Code 공식 Code Review 등급 3가지로 분류. 팀
 ## 처리 흐름 예: PR #35 (반려 → 수정 → 승인)
 
 1. 작성자 PR 제출 → 자동 검사 5개 통과. AI 리뷰 전이라 ai-review는 대기, 병합 불가
-2. 승인자 AI 리뷰 실행 → 줄 코멘트 3건(🔴 2, 🟡 1)과 요약 1회째 → ai-review 통과
+2. 승인자 AI 리뷰 실행 → 줄 코멘트 3건(병합 전에 고쳐야 할 버그 2건, 사소한 문제 1건)과 1회째 요약 → ai-review 통과
 3. 승인자 판정(3건 모두 고칠 것) → 변경 요청 → PR 상태 ‘Changes requested’, 병합 불가
 4. 작성자가 AI에 수정 지시 → 새 커밋, PR 설명 6칸 갱신, 지적마다 ✅ 수정 완료 답변 → 자동 검사 재통과, ai-review는 새 커밋이라 다시 대기
-5. 승인자 AI 리뷰 재실행(2회째) → 수정 확인, 새 🟡 1건은 요약 4절 표에 ‘줄 코멘트: 없음(이전 범위)’로 기록(지난 리뷰 뒤 안 바뀐 줄이라 요약에만) → ai-review 통과
-6. 승인자 판정(새 🟡은 받아들임, 별도 작업 T008로) → 승인 → 병합 가능(병합 상자의 조건이 모두 충족)
+5. 승인자 AI 리뷰 재실행(2회째) → 수정 확인. 새로 나온 사소한 문제 1건은 요약 4절 표에 ‘줄 코멘트: 없음(이전 범위)’로 기록(지난 리뷰 뒤 안 바뀐 줄이라 요약에만) → ai-review 통과
+6. 승인자 판정(새 사소한 문제는 ‘받아들임’, 별도 작업 T008에서 고침) → 승인 → 병합 가능(병합 상자의 조건이 모두 충족)
 7. 병합
 
 ## 사전 준비
