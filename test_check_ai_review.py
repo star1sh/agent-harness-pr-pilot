@@ -43,7 +43,7 @@ TABLES = f"""### [AI 리뷰] 결과
 | ✅ 확인 | **AI 리뷰 실행**<br>내장 /code-review, 1회째(처음) |
 | ✅ 확인 | **게시 직전 PR 커밋**<br>PR 최신 커밋을 다시 읽어 봄. 리뷰한 커밋 {SHA[:7]} 그대로 |
 
-**1. 명세 충족 여부**: ✅ 충족 1 · ❌ 미충족 0 · ❓ 확인 못 함 0
+**1. 명세 충족 여부**: ✅ 충족 1 · ❌ 미충족 0 · ❓ 확인 필요 0
 | 코드 확인 | 명세 항목 |
 |---|---|
 | ✅ 충족 | **목차 제목 표시**<br>쪽이 12개면 "전체 12쪽" |
@@ -368,12 +368,12 @@ class Carry(unittest.TestCase):
         self.assertIn(f"커밋 {new}과", carry_summary(f"{GOOD}커밋 {SHA}과\n", SHA, new, ["v"], "M"))  # a Korean particle right after the hash
 
     def test_result_column_is_glued_once_and_still_passes_the_check(self):
-        body = GOOD + "| 코드 확인 | 명세 항목 |\n|---|---|\n| ✅ 충족 | **제목**<br>내용 |\n| ❓ 확인 못 함 | **제목 2**<br>내용 |\n"
+        body = GOOD + "| 코드 확인 | 명세 항목 |\n|---|---|\n| ✅ 충족 | **제목**<br>내용 |\n| ❓ 확인 필요 | **제목 2**<br>이유: 실제 화면을 봐야 앎 |\n"
         once = post_review.glue_results(body)
         self.assertEqual(post_review.glue_results(once), once)
         self.assertIn("| 코\u2060드\u00a0확\u2060인 |", once)
         self.assertIn("| ✅\u00a0충\u2060족 |", once)
-        self.assertIn("| ❓\u00a0확\u2060인\u00a0못\u00a0함 |", once)
+        self.assertIn("| ❓\u00a0확\u2060인\u00a0필\u2060요 |", once)
         self.assertIn("| 리뷰한 커밋 |", once)  # other tables are left alone
         self.assertEqual(problems(once, SHA), problems(body, SHA))
 
