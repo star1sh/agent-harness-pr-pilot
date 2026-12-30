@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scr
 import check_ai_review  # noqa: E402
 import post_review  # noqa: E402
 from check_ai_review import problems, team_accounts, trusted  # noqa: E402
-from post_review import TODO, finding_body, reply_body  # noqa: E402
+from post_review import TODO, carry_summary, finding_body, reply_body, same_change  # noqa: E402
 
 SHA = "d71ed899ee4cd4a5dc9b473b30d25e8e4b4023a0"
 GOOD = f"""### [AI 리뷰] 결과
@@ -217,6 +217,48 @@ class Templates(unittest.TestCase):
             reply_body({"result": "승인"})
         with self.assertRaises(ValueError):
             finding_body({"severity": "높음", "title": "x"})
+
+
+class Carry(unittest.TestCase):
+    def test_same_change_only_when_main_was_merged_in(self):
+        d, cwd = tempfile.mkdtemp(), os.getcwd()
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=d,
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        def commit(name, text):
+            open(os.path.join(d, name), "w", encoding="utf-8").write(text)
+            git("add", name)
+            git("commit", "-qm", name)
+            return git("rev-parse", "HEAD")
+        git("init", "-q", "-b", "main")
+        commit("a.txt", "1\n")
+        git("checkout", "-qb", "pr")
+        old = commit("b.txt", "pr\n")
+        git("checkout", "-q", "main")
+        commit("c.txt", "main\n")
+        git("checkout", "-q", "pr")
+        git("merge", "-q", "--no-edit", "main")
+        merged = git("rev-parse", "HEAD")
+        changed = commit("b.txt", "pr 2\n")
+        os.chdir(d)
+        try:
+            self.assertTrue(same_change(old, merged, "main"))  # only main came in
+            self.assertFalse(same_change(old, changed, "main"))  # the PR itself changed
+            self.assertFalse(same_change("0" * 40, merged, "main"))  # a commit that is gone: review again
+        finally:
+            os.chdir(cwd)
+
+    def test_carried_summary_passes_the_check_for_the_new_commit_and_keeps_findings(self):
+        new, newer = "e" * 40, "f" * 40
+        body = GOOD.replace(f"| 리뷰한 커밋 | {SHA[:7]} |", f"| 리뷰한 커밋 | {SHA} |\n| 내장 /code-review | 완료 |") \
+            + "1. `pages.py:3` 🔴 번호가 1 밀림\n\n필수 검사(리뷰 시점): viewer ❌ 실패\n\n- main과 병합 충돌: 없음\n"
+        once = carry_summary(body, SHA, new, "viewer ✅ 통과", "MERGEABLE")
+        twice = carry_summary(once, new, newer, "viewer ✅ 통과", "MERGEABLE")
+        self.assertEqual((problems(once, new), problems(twice, newer)), ([], []))
+        self.assertIn(f"AI가 실제로 본 커밋 {SHA}", twice)  # still the commit the AI actually read
+        self.assertEqual((twice.count("| 이어 씀 |"), twice.count("\n이어 씀: ")), (1, 1))
+        self.assertIn("1. `pages.py:3` 🔴 번호가 1 밀림", twice)
+        self.assertIn("필수 검사(이어 쓴 시점): viewer ✅ 통과", twice)
 
 
 if __name__ == "__main__":
