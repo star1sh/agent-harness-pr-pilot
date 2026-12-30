@@ -5,7 +5,7 @@ usage:
   python3 scripts/post_review.py reply <pr> --replies <replies.json> [--repo owner/name]
 findings.json: [{"path", "line", "side": "RIGHT"|"LEFT", "severity": "Important"|"Nit"|"Pre-existing",
                  "title", "problem", "evidence", "impact", "repro", "suggestion"}]
-replies.json:  [{"comment_id", "result": "고침"|"안 고침"|"질문", "what", "where", "check"}]
+replies.json:  [{"comment_id", "result": "수정 완료"|"수정 안 함"|"질문", "what", "where", "check"}]
 Bodies go to GitHub as JSON on stdin, never through a shell. The review is posted as COMMENT only: it never approves.
 """
 import json
@@ -18,8 +18,10 @@ from check_ai_review import TITLE, problems, team_accounts, trusted
 
 # Markers and meanings are the official Code Review severity table (code-review-pull-requests: 🔴 Important, 🟡 Nit, 🟣 Pre-existing)
 SEVERITIES = {"Important": ("🔴", "병합 전에 고쳐야 할 버그"), "Nit": ("🟡", "사소한 문제"), "Pre-existing": ("🟣", "이번 PR 전부터 있던 버그")}
-RESULTS = {"고침": "✅", "안 고침": "❌", "질문": "❓"}
-TODO = "승인자가 고칠 것 / 받아들임 / 해당 없음 중 결정. ‘고칠 것’이면 작성자가 수정 후 답변(✅ 고침 / ❌ 안 고침 / ❓ 질문)"
+# Author replies: marker, and what the approver does next (the reply's last line)
+RESULTS = {"수정 완료": ("✅", "승인자가 실제로 고쳐졌는지 확인"), "수정 안 함": ("❌", "승인자가 이유가 타당한지 확인"),
+           "질문": ("❓", "승인자가 답변")}
+TODO = "승인자가 판정(고칠 것 / 받아들임 / 해당 없음). ‘고칠 것’이면 작성자가 AI에 수정을 지시하고 답변(✅ 수정 완료 / ❌ 수정 안 함 / ❓ 질문)"
 FINDING_FIELDS = (("problem", "문제"), ("evidence", "근거"), ("impact", "영향"), ("repro", "재현"), ("suggestion", "제안"))
 REPLY_FIELDS = (("what", "처리 내용"), ("where", "바뀐 곳"), ("check", "확인"))
 
@@ -40,8 +42,10 @@ def finding_body(f):
 def reply_body(r):
     if r.get("result") not in RESULTS:
         raise ValueError(f"답변 결과는 {tuple(RESULTS)} 중 하나: {r.get('result')}")
-    lines = [f"**[답변] {RESULTS[r['result']]} {r['result']}**"]
+    mark, after = RESULTS[r["result"]]
+    lines = [f"**[작성자 답변] {mark} {r['result']}**"]
     lines += [f"- **{label}**: {str(r.get(key, '')).strip() or '없음'}" for key, label in REPLY_FIELDS]
+    lines.append(f"- **다음**: {after}")
     return "\n".join(lines)
 
 

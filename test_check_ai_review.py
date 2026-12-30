@@ -192,7 +192,7 @@ class Post(unittest.TestCase):
         self.assertIn("번호가 1 밀림", open(f"{self.dir}/s.md.merged.md", encoding="utf-8").read())
 
     def test_only_failed_replies_are_kept_for_the_rerun(self):
-        replies = [{"comment_id": 1, "result": "고침", "what": "a"}, {"comment_id": 2, "result": "질문", "what": "b"}]
+        replies = [{"comment_id": 1, "result": "수정 완료", "what": "a"}, {"comment_id": 2, "result": "질문", "what": "b"}]
         d = tempfile.mkdtemp()
         json.dump(replies, open(f"{d}/r.json", "w", encoding="utf-8"), ensure_ascii=False)
         def gh(args, payload=None):
@@ -210,8 +210,9 @@ class Templates(unittest.TestCase):
                                              "- **재현**: toc_title → 오류", "- **제안**: 없음", "- **공식 등급**: Important"])
 
     def test_reply_template_and_allowed_results(self):
-        self.assertEqual(reply_body({"result": "고침", "what": "별칭 추가", "where": "pages.py:13 (abc1234)", "check": "test_toc 통과"}),
-                         "**[답변] ✅ 고침**\n- **처리 내용**: 별칭 추가\n- **바뀐 곳**: pages.py:13 (abc1234)\n- **확인**: test_toc 통과")
+        self.assertEqual(reply_body({"result": "수정 완료", "what": "별칭 추가", "where": "pages.py:13 (abc1234)", "check": "test_toc 통과"}),
+                         "**[작성자 답변] ✅ 수정 완료**\n- **처리 내용**: 별칭 추가\n- **바뀐 곳**: pages.py:13 (abc1234)\n- **확인**: test_toc 통과"
+                         "\n- **다음**: 승인자가 실제로 고쳐졌는지 확인")
         with self.assertRaises(ValueError):
             reply_body({"result": "승인"})
         with self.assertRaises(ValueError):
