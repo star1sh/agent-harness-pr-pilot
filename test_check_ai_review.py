@@ -33,6 +33,40 @@ GOOD = f"""### [AI 리뷰] 결과
 NEW_STEPS = ("| 결과 | 절차 |\n|---|---|\n| ✅ 완료 | **AI 리뷰 실행**<br>내장 /code-review, 1회째(처음) |\n"
              f"| ✅ 같음 | **게시 직전 PR 커밋**<br>PR 최신 커밋을 다시 읽어 봄. 리뷰한 커밋 {SHA[:7]} 그대로 |\n")
 NEW_GOOD = GOOD.replace(f"| 단계 | 결과 |\n|---|---|\n| 리뷰한 커밋 | {SHA[:7]} |\n| 게시 직전 PR 커밋 | 같음 |\n", NEW_STEPS)
+TABLES = f"""### [AI 리뷰] 결과
+코멘트만 남김(병합을 막지 않음).
+리뷰 상태: 완료
+
+**절차 확인**: ✅ 모두 확인
+| 결과 | 절차 |
+|---|---|
+| ✅ 확인 | **AI 리뷰 실행**<br>내장 /code-review, 1회째(처음) |
+| ✅ 확인 | **게시 직전 PR 커밋**<br>PR 최신 커밋을 다시 읽어 봄. 리뷰한 커밋 {SHA[:7]} 그대로 |
+
+**1. 명세 충족 여부**: ✅ 충족 1 · ❌ 미충족 0 · ❓ 확인 못 함 0
+| 코드 확인 | 명세 항목 |
+|---|---|
+| ✅ 충족 | **목차 제목 표시**<br>쪽이 12개면 "전체 12쪽" |
+
+**필수 검사(리뷰 시점)**: ❌ 1개 실패
+| 결과 | 필수 검사 |
+|---|---|
+| ❌ 실패 | **viewer**<br>viewer 기능 시험 |
+| ⏳ 대기 | **ai-review**<br>이 요약이 올라가면 돎 |
+
+**2. 충돌 여부**: ✅ 없음
+| 결과 | 확인 항목 |
+|---|---|
+| ✅ 없음 | **main과 병합 충돌**<br>mergeable=MERGEABLE |
+| ✅ 없음 | **다른 기능과의 충돌**<br>받는 쪽 없음 |
+
+**3. 코드 최적성** (참고 의견): ✅ 특이사항 없음
+
+**4. AI 지적** (줄 코멘트로 남김): 🔴 1 · 🟡 0 · 🟣 0
+| 등급 | 지적 |
+|---|---|
+| 🔴 Important | **번호가 1 밀림**<br>`pages.py:3`<br>줄 코멘트: 있음 |
+"""
 
 
 class Summary(unittest.TestCase):
@@ -40,7 +74,7 @@ class Summary(unittest.TestCase):
         self.assertEqual(problems(GOOD, SHA), [])
 
     def test_missing_section_fails(self):
-        self.assertIn("양식 칸 없음: **3. 코드가 최적인가**", problems(GOOD.replace("**3. 코드가 최적인가**", ""), SHA))
+        self.assertIn("양식 칸 없음: **3. 코드 최적성**", problems(GOOD.replace("**3. 코드가 최적인가**", ""), SHA))
 
     def test_summary_for_an_older_commit_fails(self):
         self.assertTrue(any("다시 리뷰 필요" in p for p in problems(GOOD, "0" * 40)))
@@ -296,8 +330,8 @@ class Carry(unittest.TestCase):
         new, newer = "e" * 40, "f" * 40
         body = GOOD.replace(f"| 리뷰한 커밋 | {SHA[:7]} |", f"| 리뷰한 커밋 | {SHA} |\n| 내장 /code-review | 완료 |") \
             + "1. `pages.py:3` 🔴 번호가 1 밀림\n\n필수 검사(리뷰 시점): viewer ❌ 실패\n\n- main과 병합 충돌: 없음\n"
-        once = carry_summary(body, SHA, new, "viewer ✅ 통과", "MERGEABLE")
-        twice = carry_summary(once, new, newer, "viewer ✅ 통과", "MERGEABLE")
+        once = carry_summary(body, SHA, new, ["viewer"], "MERGEABLE")
+        twice = carry_summary(once, new, newer, ["viewer"], "MERGEABLE")
         self.assertEqual((problems(once, new), problems(twice, newer)), ([], []))
         self.assertIn(f"AI가 실제로 본 커밋 {SHA}", twice)  # still the commit the AI actually read
         self.assertEqual((twice.count("| 이어 씀 |"), twice.count("\n이어 씀: ")), (1, 1))
@@ -308,7 +342,7 @@ class Carry(unittest.TestCase):
         new = "e" * 40
         body = GOOD.replace(f"| 리뷰한 커밋 | {SHA[:7]} |", f"| 리뷰한 커밋 | {SHA} |") + (
             "- **필수 검사(리뷰 시점): 1개 실패**\n  - viewer ❌ 실패\n- **main과 병합 충돌: 없음**\n  - mergeable=MERGEABLE\n\n다음 줄\n")
-        once = carry_summary(body, SHA, new, "viewer ✅ 통과", "MERGEABLE")
+        once = carry_summary(body, SHA, new, ["viewer"], "MERGEABLE")
         self.assertEqual(problems(once, new), [])
         self.assertIn("- **필수 검사(이어 쓴 시점): 모두 통과**\n  - viewer ✅ 통과\n  - ai-review는 이 요약이 올라가면 확인됨\n", once)
         self.assertIn(f"- **main과 병합 충돌: 없음**\n  - mergeable=MERGEABLE\n  - 최신 main을 반영한 커밋 {new[:7]}에 이어 씀", once)
@@ -324,14 +358,14 @@ class Carry(unittest.TestCase):
     def test_carry_keeps_the_result_first_steps_table(self):
         new, newer = "e" * 40, "f" * 40
         body = post_review.glue_results(NEW_GOOD.replace(f"리뷰한 커밋 {SHA[:7]}", f"리뷰한 커밋 {SHA}"))
-        once = carry_summary(body, SHA, new, "viewer ✅ 통과", "MERGEABLE")
-        twice = carry_summary(once, new, newer, "viewer ✅ 통과", "MERGEABLE")
+        once = carry_summary(body, SHA, new, ["viewer"], "MERGEABLE")
+        twice = carry_summary(once, new, newer, ["viewer"], "MERGEABLE")
         self.assertEqual((problems(once, new), problems(twice, newer)), ([], []))
-        self.assertIn(f"| 결과 | 절차 |\n|---|---|\n| ✅ 이어 씀 | **이어 쓴 요약**<br>AI가 실제로 본 커밋 {SHA}.", twice)
-        self.assertEqual(twice.count("| ✅ 이어 씀 |"), 1)
+        self.assertIn(f"| 결과 | 절차 |\n|---|---|\n| ✅ 확인 | **이어 쓴 요약**<br>AI가 실제로 본 커밋 {SHA}.", twice)
+        self.assertEqual(twice.count("**이어 쓴 요약**"), 1)
         self.assertIn(f"**AI 리뷰 실행**<br>커밋 {SHA[:7]}에서 돌린 결과(이번엔 다시 돌리지 않음). 내장", twice)
         self.assertIn(f"리뷰한 커밋 {newer} 그대로", twice)
-        self.assertIn(f"커밋 {new}과", carry_summary(f"{GOOD}커밋 {SHA}과\n", SHA, new, "v", "M"))  # a Korean particle right after the hash
+        self.assertIn(f"커밋 {new}과", carry_summary(f"{GOOD}커밋 {SHA}과\n", SHA, new, ["v"], "M"))  # a Korean particle right after the hash
 
     def test_result_column_is_glued_once_and_still_passes_the_check(self):
         body = GOOD + "| 코드 확인 | 명세 항목 |\n|---|---|\n| ✅ 충족 | **제목**<br>내용 |\n| ❓ 확인 못 함 | **제목 2**<br>내용 |\n"
@@ -342,6 +376,35 @@ class Carry(unittest.TestCase):
         self.assertIn("| ❓\u00a0확\u2060인\u00a0못\u00a0함 |", once)
         self.assertIn("| 리뷰한 커밋 |", once)  # other tables are left alone
         self.assertEqual(problems(once, SHA), problems(body, SHA))
+
+    def test_noun_headings_pass_and_question_headings_still_count(self):
+        self.assertEqual((problems(TABLES, SHA), problems(GOOD, SHA)), ([], []))  # GOOD keeps the questions posted before 12/30
+        self.assertIn("양식 칸 없음: **2. 충돌 여부**", problems(TABLES.replace("**2. 충돌 여부**", ""), SHA))
+        moved = TABLES.replace("| ✅ 확인 | **게시 직전 PR 커밋**", "| ❌ 문제 | **게시 직전 PR 커밋**")
+        self.assertTrue(any("게시 직전 PR 커밋" in p for p in problems(moved, SHA)))
+
+    def test_every_result_mark_is_glued_once(self):
+        once = post_review.glue_results(TABLES)
+        self.assertEqual(post_review.glue_results(once), once)
+        for cell in ("⏳ 대기", "🔴 Important", "❌ 실패", "✅ 확인"):
+            self.assertIn(f"| {post_review.glue(cell)} |", once)
+        self.assertEqual(problems(once, SHA), [])
+
+    def test_carry_updates_the_checks_and_conflict_tables(self):
+        new, newer = "e" * 40, "f" * 40
+        body = post_review.glue_results(TABLES.replace(f"리뷰한 커밋 {SHA[:7]}", f"리뷰한 커밋 {SHA}"))
+        once = carry_summary(body, SHA, new, ["secrets", "viewer"], "MERGEABLE")
+        twice = carry_summary(once, new, newer, ["secrets", "viewer"], "MERGEABLE")
+        self.assertEqual((problems(once, new), problems(twice, newer)), ([], []))
+        self.assertIn("**필수 검사(이어 쓴 시점)**: ✅ 모두 통과\n| 결과 | 필수 검사 |\n|---|---|\n| ✅ 통과 | **viewer**<br>viewer 기능 시험 |\n"
+                      "| ⏳ 대기 | **ai-review**<br>", twice)  # ai-review runs after the summary, so its row stays
+        self.assertEqual(twice.count("| ✅ 통과 | **secrets** |"), 1)  # a check missing from the table is added once
+        self.assertIn(f"| ✅ 없음 | **main과 병합 충돌**<br>mergeable=MERGEABLE<br>최신 main을 반영한 커밋 {newer[:7]}에 이어 씀. "
+                      f"PR 자체 변경은 커밋 {SHA[:7]}와 같음 |", twice)
+        self.assertIn("| ✅ 없음 | **다른 기능과의 충돌**<br>받는 쪽 없음 |", twice)
+        self.assertIn("| 🔴 Important | **번호가 1 밀림**", twice)  # findings stay
+        self.assertEqual(twice.count("**이어 쓴 요약**"), 1)
+        self.assertIn(f"| ✅ 확인 | **AI 리뷰 실행**<br>커밋 {SHA[:7]}에서 돌린 결과(이번엔 다시 돌리지 않음). 내장", twice)
 
 
 if __name__ == "__main__":
