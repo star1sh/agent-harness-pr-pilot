@@ -35,13 +35,15 @@ def structure(body):
 
 
 def problems(body, head_sha):
+    body = body.replace("\u2060", "").replace("\u00a0", " ")  # post_review glues short table cells so GitHub keeps them on one line
     found = structure(body)
     m = re.search(r"리뷰한 커밋[^0-9a-f]{0,12}([0-9a-f]{7,40})", body)
     if m and not head_sha.startswith(m.group(1)):
         found.append(f"리뷰한 커밋 {m.group(1)[:12]}이 PR 최신 커밋 {head_sha[:12]}과 다름: 다시 리뷰 필요")
     if not re.search(r"^리뷰 상태:\s*완료\s*$", body, re.M):
         found.append("리뷰 상태가 ‘완료’가 아님")
-    if not re.search(r"게시 직전 PR 커밋\s*\|\s*같음\s*\|", body):
+    # the old layout (‘| 게시 직전 PR 커밋 | 같음 |’) or the result-first one (‘| ✅ 같음 | **게시 직전 PR 커밋**…’)
+    if not re.search(r"게시 직전 PR 커밋\s*\|\s*같음\s*\||\|\s*✅ 같음\s*\|\s*\*\*게시 직전 PR 커밋\*\*", body):
         found.append("게시 직전 PR 커밋이 ‘같음’으로 확인되지 않음: 다시 리뷰 필요")
     return found
 
