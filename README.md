@@ -60,7 +60,7 @@ PR을 올리기 전에, 다른 기능과 연결된 변수·함수·값(공유 �
 - 필수 검사 viewer·harness·scenarios·secrets·pr-rules·ai-review 통과(GitHub Actions가 남긴 결과만 인정), 최신 main 반영
 - 관리자도 우회 금지. 하네스 파일을 반영할 때만 설정 관리자가 잠깐 풀고 다시 켬
 - 작성자가 아닌 1명 승인, CODEOWNERS 승인, 새 커밋이 올라오면 이전 승인 무효, 마지막에 push한 사람은 승인할 수 없음
-- ‘대화 해결 필수’(PR 코멘트 대화가 모두 해결돼야 병합되는 설정)는 끔. 지켜보기(AI 리뷰를 돌리되 병합은 막지 않는 기간) 동안 AI 지적이 병합을 막지 않게 하기 위함
+- ‘Require conversation resolution’ 설정(PR 코멘트 대화가 모두 해결돼야 병합됨)은 끔. 시범 기간(AI 리뷰를 돌리되 지적이 있어도 병합은 막지 않는 처음 몇 주) 동안 AI 지적이 병합을 막지 않게 하기 위함
 - ‘GitHub Actions의 PR 생성·승인 허용’은 끔
 
 ## 열려 있는 PR
