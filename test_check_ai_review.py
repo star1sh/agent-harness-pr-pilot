@@ -31,7 +31,7 @@ GOOD = f"""### [AI 리뷰] 결과
 """
 
 NEW_STEPS = ("| 결과 | 절차 |\n|---|---|\n| ✅ 완료 | **AI 리뷰 실행**<br>내장 /code-review, 1회째(처음) |\n"
-             f"| ✅ 같음 | **게시 직전 PR 커밋**<br>PR 최신 커밋을 다시 읽어, 리뷰한 커밋 {SHA[:7]}과 같은지 확인 |\n")
+             f"| ✅ 같음 | **게시 직전 PR 커밋**<br>PR 최신 커밋을 다시 읽어 봄. 리뷰한 커밋 {SHA[:7]} 그대로 |\n")
 NEW_GOOD = GOOD.replace(f"| 단계 | 결과 |\n|---|---|\n| 리뷰한 커밋 | {SHA[:7]} |\n| 게시 직전 PR 커밋 | 같음 |\n", NEW_STEPS)
 
 
@@ -330,7 +330,8 @@ class Carry(unittest.TestCase):
         self.assertIn(f"| 결과 | 절차 |\n|---|---|\n| ✅ 이어 씀 | **이어 쓴 요약**<br>AI가 실제로 본 커밋 {SHA}.", twice)
         self.assertEqual(twice.count("| ✅ 이어 씀 |"), 1)
         self.assertIn(f"**AI 리뷰 실행**<br>커밋 {SHA[:7]}에서 돌린 결과(이번엔 다시 돌리지 않음). 내장", twice)
-        self.assertIn(f"리뷰한 커밋 {newer}과", twice)
+        self.assertIn(f"리뷰한 커밋 {newer} 그대로", twice)
+        self.assertIn(f"커밋 {new}과", carry_summary(f"{GOOD}커밋 {SHA}과\n", SHA, new, "v", "M"))  # a Korean particle right after the hash
 
     def test_result_column_is_glued_once_and_still_passes_the_check(self):
         body = GOOD + "| 코드 확인 | 명세 항목 |\n|---|---|\n| ✅ 충족 | **제목**<br>내용 |\n| ❓ 확인 못 함 | **제목 2**<br>내용 |\n"
