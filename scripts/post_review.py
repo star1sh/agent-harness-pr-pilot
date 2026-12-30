@@ -28,6 +28,20 @@ SEVERITIES = {"Important": ("🔴", "병합 전에 고쳐야 할 버그"), "Nit"
 RESULTS = {"수정 완료": ("✅", "승인자가 실제로 고쳐졌는지 확인"), "수정 안 함": ("❌", "승인자가 이유가 타당한지 확인"),
            "질문": ("❓", "승인자가 답변")}
 TODO = "승인자가 판정(고칠 것 / 받아들임 / 해당 없음). ‘고칠 것’이면 작성자가 AI에 수정을 지시하고 답변(✅ 수정 완료 / ❌ 수정 안 함 / ❓ 질문)"
+WJ, NBSP = "\u2060", "\u00a0"  # word joiner, no-break space
+
+
+def glue(text):
+    """Keep text on one line: GitHub squeezes a short table column and breaks Korean words between letters."""
+    return WJ.join(text).replace(f"{WJ} {WJ}", NBSP)
+
+
+def glue_results(summary):
+    """The spec table's result column (header ‘코드 확인’, cells like ‘✅ 충족’) stays on one line. Applying it twice changes nothing."""
+    summary = summary.replace("| 코드 확인 |", f"| {glue('코드 확인')} |")
+    return re.sub(r"^\| ([✅❌❓] [^|\n]{1,12}?) \|", lambda m: f"| {glue(m.group(1))} |", summary, flags=re.M)
+
+
 FINDING_FIELDS = (("problem", "문제"), ("evidence", "근거"), ("impact", "영향"), ("repro", "재현"), ("suggestion", "제안"))
 REPLY_FIELDS = (("what", "처리 내용"), ("where", "바뀐 곳"), ("check", "확인"))
 
@@ -69,7 +83,7 @@ def review(base, pr, argv):
     commit = opt(argv, "--commit")
     if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
         sys.exit(f"게시하지 않음: --commit은 커밋 SHA(7~40자)여야 함: {commit!r}")
-    summary = open(opt(argv, "--summary"), encoding="utf-8").read()
+    summary = glue_results(open(opt(argv, "--summary"), encoding="utf-8").read())
     findings = json.load(open(opt(argv, "--findings"), encoding="utf-8"))
     ok, info = gh(["api", f"{base}/pulls/{pr}", "--jq", "[.head.sha, .user.login] | @tsv"])
     head, _, author = info.partition("\t")
