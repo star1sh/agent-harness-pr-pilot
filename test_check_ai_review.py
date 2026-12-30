@@ -311,6 +311,16 @@ class Carry(unittest.TestCase):
         self.assertNotIn("viewer ❌ 실패", once)
         self.assertIn("\n\n다음 줄\n", once)  # lines after the block stay
 
+    def test_result_column_is_glued_once_and_still_passes_the_check(self):
+        body = GOOD + "| 코드 확인 | 명세 항목 |\n|---|---|\n| ✅ 충족 | **제목**<br>내용 |\n| ❓ 확인 못 함 | **제목 2**<br>내용 |\n"
+        once = post_review.glue_results(body)
+        self.assertEqual(post_review.glue_results(once), once)
+        self.assertIn("| 코\u2060드\u00a0확\u2060인 |", once)
+        self.assertIn("| ✅\u00a0충\u2060족 |", once)
+        self.assertIn("| ❓\u00a0확\u2060인\u00a0못\u00a0함 |", once)
+        self.assertIn("| 리뷰한 커밋 |", once)  # other tables are left alone
+        self.assertEqual(problems(once, SHA), problems(body, SHA))
+
 
 if __name__ == "__main__":
     unittest.main()
