@@ -38,7 +38,7 @@ def glue(text):
 
 def glue_results(summary):
     """The spec table's result column (header ‘코드 확인’, cells like ‘✅ 충족’) stays on one line. Applying it twice changes nothing."""
-    summary = summary.replace("| 코드 확인 |", f"| {glue('코드 확인')} |")
+    summary = summary.replace("| 코드 확인 |", f"| {glue('코드 확인')} |").replace("| 결과 | 절차 |", f"| {glue('결과')} | 절차 |")
     return re.sub(r"^\| ([✅❌❓] [^|\n]{1,12}?) \|", lambda m: f"| {glue(m.group(1))} |", summary, flags=re.M)
 
 
@@ -189,13 +189,20 @@ def risky_main_changes(old, new, base_ref, feature_map):
 
 def carry_summary(body, old, new, checks, mergeable):
     """The last summary moved to a new commit whose PR change is the same as at the reviewed commit. Findings stay as they were."""
-    seen = re.search(r"^\| 이어 씀 \| AI가 실제로 본 커밋 ([0-9a-f]{7,40})", body, re.M)
+    body = body.replace(WJ, "").replace(NBSP, " ")  # read it plain; review() glues the result cells again when posting
+    seen = re.search(r"^\| (?:✅ )?이어 씀 \| (?:\*\*이어 쓴 요약\*\*<br>)?AI가 실제로 본 커밋 ([0-9a-f]{7,40})", body, re.M)
     first = seen.group(1) if seen else old
-    row = f"| 이어 씀 | AI가 실제로 본 커밋 {first}. 그 뒤 main만 반영돼 PR 자체 변경이 같아 다시 리뷰하지 않음 |"
+    why = f"AI가 실제로 본 커밋 {first}. 그 뒤 main만 반영돼 PR 자체 변경이 같아 다시 리뷰하지 않음"
     note = f"이어 씀: 아래 지적은 커밋 {first[:7]}의 AI 리뷰 결과 그대로(그 뒤 main만 반영돼 PR 자체 변경 같음)"
-    text = re.sub(rf"\b{old}[0-9a-f]*\b", lambda m: new, body)  # reviewed commit, checks commit, spec link, scope
-    text = re.sub(r"^(\| 이어 씀 \||이어 씀: ).*\n", "", text, flags=re.M)  # a summary carried before
-    text = re.sub(r"^(\| 리뷰한 커밋 \|.*)$", lambda m: f"{m.group(1)}\n{row}", text, count=1, flags=re.M)
+    # reviewed commit, checks commit, spec link, scope. Not \b: a Korean particle right after the hash (‘…과’) is a word letter too
+    text = re.sub(rf"(?<![0-9a-f]){old}[0-9a-f]*(?![0-9a-f])", lambda m: new, body)
+    text = re.sub(r"^(\| (?:✅ )?이어 씀 \||이어 씀: ).*\n", "", text, flags=re.M)  # a summary carried before
+    if "| 결과 | 절차 |\n|---|---|\n" in text:  # the result-first steps table (12/30)
+        text = text.replace("| 결과 | 절차 |\n|---|---|\n", f"| 결과 | 절차 |\n|---|---|\n| ✅ 이어 씀 | **이어 쓴 요약**<br>{why} |\n", 1)
+        text = re.sub(r"^(\| ✅ 완료 \| \*\*AI 리뷰 실행\*\*<br>)(?:커밋 [0-9a-f]{7}에서 돌린 결과\(이번엔 다시 돌리지 않음\)\. )?",
+                      lambda m: f"{m.group(1)}커밋 {first[:7]}에서 돌린 결과(이번엔 다시 돌리지 않음). ", text, flags=re.M)
+    else:
+        text = re.sub(r"^(\| 리뷰한 커밋 \|.*)$", lambda m: f"{m.group(1)}\n| 이어 씀 | {why} |", text, count=1, flags=re.M)
     text = re.sub(r"^\| 내장 /code-review \|.*$", lambda m: f"| 내장 /code-review | 완료(커밋 {first[:7]}에서, 이번엔 다시 돌리지 않음) |",
                   text, flags=re.M)
     text = re.sub(r"^필수 검사\((?:리뷰|이어 쓴) 시점\):.*$",

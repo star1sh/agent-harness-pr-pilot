@@ -30,6 +30,10 @@ GOOD = f"""### [AI 리뷰] 결과
 **4. AI 지적** (줄 코멘트로 남김): Important 0 · Nit 0 · Pre-existing 0
 """
 
+NEW_STEPS = ("| 결과 | 절차 |\n|---|---|\n| ✅ 완료 | **AI 리뷰 실행**<br>내장 /code-review, 1회째(처음) |\n"
+             f"| ✅ 같음 | **게시 직전 PR 커밋**<br>PR 최신 커밋을 다시 읽어, 리뷰한 커밋 {SHA[:7]}과 같은지 확인 |\n")
+NEW_GOOD = GOOD.replace(f"| 단계 | 결과 |\n|---|---|\n| 리뷰한 커밋 | {SHA[:7]} |\n| 게시 직전 PR 커밋 | 같음 |\n", NEW_STEPS)
+
 
 class Summary(unittest.TestCase):
     def test_complete_summary_on_latest_commit_passes(self):
@@ -310,6 +314,23 @@ class Carry(unittest.TestCase):
         self.assertIn(f"- **main과 병합 충돌: 없음**\n  - mergeable=MERGEABLE\n  - 최신 main을 반영한 커밋 {new[:7]}에 이어 씀", once)
         self.assertNotIn("viewer ❌ 실패", once)
         self.assertIn("\n\n다음 줄\n", once)  # lines after the block stay
+
+    def test_result_first_steps_table_passes_and_a_moved_commit_fails(self):
+        self.assertNotEqual(NEW_GOOD, GOOD)
+        self.assertEqual(problems(NEW_GOOD, SHA), [])
+        self.assertEqual(problems(post_review.glue_results(NEW_GOOD), SHA), [])
+        self.assertTrue(any("게시 직전 PR 커밋" in p for p in problems(NEW_GOOD.replace("| ✅ 같음 |", "| ❌ 다름 |"), SHA)))
+
+    def test_carry_keeps_the_result_first_steps_table(self):
+        new, newer = "e" * 40, "f" * 40
+        body = post_review.glue_results(NEW_GOOD.replace(f"리뷰한 커밋 {SHA[:7]}", f"리뷰한 커밋 {SHA}"))
+        once = carry_summary(body, SHA, new, "viewer ✅ 통과", "MERGEABLE")
+        twice = carry_summary(once, new, newer, "viewer ✅ 통과", "MERGEABLE")
+        self.assertEqual((problems(once, new), problems(twice, newer)), ([], []))
+        self.assertIn(f"| 결과 | 절차 |\n|---|---|\n| ✅ 이어 씀 | **이어 쓴 요약**<br>AI가 실제로 본 커밋 {SHA}.", twice)
+        self.assertEqual(twice.count("| ✅ 이어 씀 |"), 1)
+        self.assertIn(f"**AI 리뷰 실행**<br>커밋 {SHA[:7]}에서 돌린 결과(이번엔 다시 돌리지 않음). 내장", twice)
+        self.assertIn(f"리뷰한 커밋 {newer}과", twice)
 
     def test_result_column_is_glued_once_and_still_passes_the_check(self):
         body = GOOD + "| 코드 확인 | 명세 항목 |\n|---|---|\n| ✅ 충족 | **제목**<br>내용 |\n| ❓ 확인 못 함 | **제목 2**<br>내용 |\n"
