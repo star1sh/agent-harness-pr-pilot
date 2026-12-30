@@ -17,7 +17,7 @@
 | 하네스 자체 시험 | `test_check_ai_review.py`, `test_check_submission.py`, `test_check_pr.py` |
 | 안내·근거 | [GUIDE_AUTHOR.md](GUIDE_AUTHOR.md)(작성자 가이드), [GUIDE_REVIEWER.md](GUIDE_REVIEWER.md)(승인자 가이드), [SOURCES.md](SOURCES.md)(규칙별 원문 근거) |
 
-## 설계 (12/29 기준)
+## 설계 (12/30 기준)
 ```
 [① 개발자 PC — 작성자 + AI]
    1. 명세: 작성자가 만들 것을 말하면 AI가 설명서 초안(specs/)을 쓰고 모르는 점을 물음
@@ -74,6 +74,6 @@ git config --local core.hooksPath hooks   # 훅 켜기(내용을 먼저 확인)
 python3 -m unittest discover -v           # 시험 전부
 ```
 - 개발: Claude Code에 만들 것을 말하고 “개발 시작 <작업 ID>”라고 함. 명세가 없으면 AI가 `specs/<작업 ID>/spec.md` 초안을 쓰고, 작성자가 기대 결과와 예외를 확인해 확정하면 AI가 구현함. 끝나면 “GitHub에 올려줘”라고 함. 이미 구현·병합된 예시: `specs/T002/spec.md`(#14)
-- 담당과 계정: 기능별 담당(owner)과 설정 관리자(admin)는 `components.yaml`, 승인해야 하는 사람은 `.github/CODEOWNERS`가 정함. 이 시험 저장소는 시험용 계정 2개(작성자·설정 관리자용, 승인자용)로 돌림. 팀이 쓸 때는 두 파일의 계정과 브랜치 보호 설정만 바꾸면 됨
+- 담당과 계정: 기능별 담당(owner)과 설정 관리자(admin)는 `components.yaml`, 승인해야 하는 사람은 `.github/CODEOWNERS`가 정함. 이 시험 저장소는 시험용 계정 2개(작성자·설정 관리자용, 승인자용)로 돌림. 팀이 쓸 때는 두 파일의 계정 말고도 시험 명령(check.yml), 필수 검사 이름, 스킬·PR 양식의 위치 같은 값을 팀 저장소에 맞게 바꿈
   - 담당이 아닌 기능의 파일을 바꾸면 harness 검사가 실패함
   - 승인은 작성자가 아닌 계정으로만 가능. 공유 규격(`contracts/`)을 바꾸는 PR은 그 경로의 담당자가 승인

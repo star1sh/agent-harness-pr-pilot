@@ -19,8 +19,9 @@ SECTIONS = [("리뷰 상태:",), ("**절차 확인**",), ("**1. 명세 충족 �
 
 # Harness files are changed by the settings admin and checked by local tests and CODEOWNERS, not by the AI review (user decision 12/29).
 HARNESS = ("AGENTS.md", "CLAUDE.md", "REVIEW.md", "README.md", "components.yaml", ".github/", ".claude/", ".agents/", "hooks/",
-           "scripts/check_submission.py", "scripts/post_review.py", "scripts/check_ai_review.py",
-           "tests/test_check_ai_review.py", "tests/test_check_submission.py", "tests/smoke.py", "test_check_ai_review.py", "test_check_submission.py")
+           "scripts/check_submission.py", "scripts/post_review.py", "scripts/check_ai_review.py", "scripts/check_pr.py", ".gitleaks.toml",
+           "tests/test_check_ai_review.py", "tests/test_check_submission.py", "tests/test_check_pr.py", "tests/smoke.py",
+           "test_check_ai_review.py", "test_check_submission.py", "test_check_pr.py")
 
 
 def harness_only(files):
