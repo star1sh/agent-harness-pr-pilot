@@ -188,6 +188,11 @@ def carry_summary(body, old, new, checks, mergeable):
                   lambda m: f"필수 검사(이어 쓴 시점): {checks} (ai-review는 이 요약이 올라가면 확인됨)", text, flags=re.M)
     text = re.sub(r"^- main과 병합 충돌:.*$", lambda m: f"- main과 병합 충돌: 없음 (mergeable={mergeable}). 최신 main을 반영한 커밋 "
                   f"{new[:7]}에 이어 씀. PR 자체 변경은 커밋 {first[:7]}와 같음", text, flags=re.M)
+    # the layout with the result in bold and the reasons on the lines below (12/30)
+    text = re.sub(r"^- \*\*필수 검사\((?:리뷰|이어 쓴) 시점\):.*\*\*.*(?:\n  - .*)*$", lambda m: "- **필수 검사(이어 쓴 시점): 모두 통과**\n"
+                  f"  - {checks}\n  - ai-review는 이 요약이 올라가면 확인됨", text, flags=re.M)
+    text = re.sub(r"^- \*\*main과 병합 충돌:.*\*\*.*(?:\n  - .*)*$", lambda m: f"- **main과 병합 충돌: 없음**\n  - mergeable={mergeable}\n"
+                  f"  - 최신 main을 반영한 커밋 {new[:7]}에 이어 씀. PR 자체 변경은 커밋 {first[:7]}와 같음", text, flags=re.M)
     return re.sub(r"^(\*\*4\. AI 지적\*\*.*)$", lambda m: f"{m.group(1)}\n{note}", text, count=1, flags=re.M)
 
 
