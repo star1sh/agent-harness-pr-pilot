@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scr
 import check_ai_review  # noqa: E402
 import post_review  # noqa: E402
 from check_ai_review import problems, team_accounts, trusted  # noqa: E402
-from post_review import TODO, carry_summary, finding_body, reply_body, same_change  # noqa: E402
+from post_review import TODO, carry_summary, finding_body, last_reviewed, reply_body, risky_main_changes, same_change  # noqa: E402
 
 SHA = "d71ed899ee4cd4a5dc9b473b30d25e8e4b4023a0"
 GOOD = f"""### [AI 리뷰] 결과
@@ -220,33 +220,73 @@ class Templates(unittest.TestCase):
 
 
 class Carry(unittest.TestCase):
-    def test_same_change_only_when_main_was_merged_in(self):
-        d, cwd = tempfile.mkdtemp(), os.getcwd()
+    def repo(self):
+        """A throwaway repository: (directory, git, commit). The functions under test run git in the working directory."""
+        d = tempfile.mkdtemp()
         def git(*args):
             return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=d,
                                   capture_output=True, text=True, check=True).stdout.strip()
         def commit(name, text):
+            os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
             open(os.path.join(d, name), "w", encoding="utf-8").write(text)
             git("add", name)
             git("commit", "-qm", name)
             return git("rev-parse", "HEAD")
         git("init", "-q", "-b", "main")
         commit("a.txt", "1\n")
+        return d, git, commit
+
+    def merge_main(self, git):
+        git("checkout", "-q", "pr")
+        git("merge", "-q", "--no-edit", "main")
+        return git("rev-parse", "HEAD")
+
+    def in_repo(self, d, run):
+        cwd = os.getcwd()
+        os.chdir(d)
+        try:
+            return run()
+        finally:
+            os.chdir(cwd)
+
+    def test_same_change_only_when_main_was_merged_in(self):
+        d, git, commit = self.repo()
         git("checkout", "-qb", "pr")
         old = commit("b.txt", "pr\n")
         git("checkout", "-q", "main")
         commit("c.txt", "main\n")
-        git("checkout", "-q", "pr")
-        git("merge", "-q", "--no-edit", "main")
-        merged = git("rev-parse", "HEAD")
+        merged = self.merge_main(git)
         changed = commit("b.txt", "pr 2\n")
-        os.chdir(d)
-        try:
-            self.assertTrue(same_change(old, merged, "main"))  # only main came in
-            self.assertFalse(same_change(old, changed, "main"))  # the PR itself changed
-            self.assertFalse(same_change("0" * 40, merged, "main"))  # a commit that is gone: review again
-        finally:
-            os.chdir(cwd)
+        # only main came in / the PR itself changed / a commit that is gone: review again
+        self.assertEqual(self.in_repo(d, lambda: (same_change(old, merged, "main"), same_change(old, changed, "main"),
+                                                  same_change("0" * 40, merged, "main"))), (True, False, False))
+
+    def test_main_changes_the_pr_may_depend_on_need_a_new_review(self):
+        d, git, commit = self.repo()
+        feature_map = 'components:\n  pages:\n    paths: ["pages.py"]\n    consumers: {page_count: [viewer]}\n  viewer:\n    paths: ["viewer.py"]\n'
+        git("checkout", "-qb", "pr")
+        old = commit("viewer.py", "v\n")
+        git("checkout", "-q", "main")
+        commit("GUIDE.md", "doc\n")
+        docs_only = self.merge_main(git)
+        git("checkout", "-q", "main")
+        for name in ("pages.py", "contracts/p.json", "util.py"):  # a feature viewer takes values from, a shared spec, unowned code
+            commit(name, "x\n")
+        related = self.merge_main(git)
+        self.assertEqual(self.in_repo(d, lambda: risky_main_changes(old, docs_only, "main", feature_map)), [])
+        self.assertEqual(sorted(self.in_repo(d, lambda: risky_main_changes(old, related, "main", feature_map))),
+                         ["contracts/p.json", "pages.py", "util.py"])
+
+    def test_carry_starts_from_the_newest_summary_still_in_the_pr_history(self):
+        d, git, commit = self.repo()
+        git("checkout", "-qb", "pr")
+        kept = commit("b.txt", "pr\n")
+        dropped = commit("b.txt", "dropped by a force push\n")
+        git("reset", "-q", "--hard", kept)
+        head = commit("c.txt", "after\n")
+        summaries = [{"body": f"| 리뷰한 커밋 | {kept} |"}, {"body": f"| 리뷰한 커밋 | {dropped} |"}]
+        self.assertEqual(self.in_repo(d, lambda: last_reviewed(summaries, head)), (summaries[0]["body"], kept))
+        self.assertIsNone(self.in_repo(d, lambda: last_reviewed(summaries[1:], head)))
 
     def test_carried_summary_passes_the_check_for_the_new_commit_and_keeps_findings(self):
         new, newer = "e" * 40, "f" * 40
