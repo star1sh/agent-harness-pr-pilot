@@ -10,6 +10,6 @@ def pages(n):
     return [{"index": FIRST_INDEX + i} for i in range(n)]
 
 
-def page_count(entries):
+def count_pages(entries):
     """쪽 목록의 쪽 수."""
     return len(entries)
