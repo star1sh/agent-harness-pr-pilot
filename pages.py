@@ -10,6 +10,11 @@ def pages(n):
     return [{"index": FIRST_INDEX + i} for i in range(n)]
 
 
+def pages_between(start, stop):
+    """start부터 stop 전까지의 쪽 목록. 형식은 pages와 같다."""
+    return [{"index": FIRST_INDEX + i} for i in range(start, stop)]
+
+
 def page_count(entries):
     """쪽 목록의 쪽 수."""
     return len(entries)
