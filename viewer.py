@@ -19,11 +19,16 @@ def range_label(start, end):
     return first if start == end else f"{open_page(start)}~{last}"
 
 
-def total_label(entries):
-    """pages 기능이 보낸 쪽 목록의 전체 쪽 수를 화면 표시 문자열로 바꾼다. 예: 쪽 3개 → "총 3쪽", 빈 목록 → "쪽 없음"."""
+def page_total(entries):
+    """쪽 목록의 쪽 수. list가 아니면 ValueError. total_label·toc_title이 같은 규칙을 쓰도록 한 곳에 둔다."""
     if not isinstance(entries, list):
         raise ValueError(f"entries must be a list, got {entries!r}")
-    count = pages_feature.page_count(entries)
+    return pages_feature.page_count(entries)
+
+
+def total_label(entries):
+    """pages 기능이 보낸 쪽 목록의 전체 쪽 수를 화면 표시 문자열로 바꾼다. 예: 쪽 3개 → "총 3쪽", 빈 목록 → "쪽 없음"."""
+    count = page_total(entries)
     return f"총 {count}쪽" if count else "쪽 없음"
 
 
@@ -33,5 +38,6 @@ def labels(entries):
 
 
 def toc_title(entries):
-    """목차 제목. 예: "전체 12쪽"."""
-    return f"전체 {pages_feature.page_count(entries)}쪽"
+    """목차 제목. 예: "전체 12쪽", 빈 목록 → "쪽 없음"."""
+    count = page_total(entries)
+    return f"전체 {count}쪽" if count else "쪽 없음"
